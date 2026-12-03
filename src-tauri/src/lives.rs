@@ -1021,7 +1021,7 @@ pub fn toggle_account(app: &AppHandle, id: Uuid) {
     } else {
         close(app, id);
     }
-    deck::refresh(app);
+    deck::refresh_later(app);
 }
 
 /// A config das lives mudou: as janelas reabrem com os canais e as vagas novas.

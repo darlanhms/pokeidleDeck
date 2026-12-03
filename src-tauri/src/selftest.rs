@@ -42,6 +42,7 @@ pub fn start(app: AppHandle, phase: String) {
             "auto" => automations(&app, &mut report).await,
             "lives" => lives_phase(&app, &mut report).await,
             "hunt" => hunt_phase(&app, &mut report).await,
+            "paths" => creation_paths(&app, &mut report).await,
             "huntlive" => hunt_live(&app, &mut report).await,
             other => report.check(false, format!("fase desconhecida: {other}")),
         }
@@ -685,6 +686,42 @@ async fn hunt_phase(app: &AppHandle, report: &mut Report) {
     report.check(wait_loaded(app, id).await, "desligar reabre a conta");
     let off = eval(app, id, "return !!window.__pokeidleHunt").await;
     report.check(off.as_ref().is_ok_and(|v| v == false), format!("desligada, a extensão some ({off:?})"));
+}
+
+/// Os caminhos que criam páginas a partir de um evento (menu, botão da central), como a pessoa clica:
+/// no macOS eles têm de nascer na main thread (`deck::create_pages`), senão o app cai.
+async fn creation_paths(app: &AppHandle, report: &mut Report) {
+    let before = app.state::<deck::Deck>().accounts().len();
+    on_main(app, |app| crate::menus::dispatch(app, "deck:add")).await;
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    let accounts = app.state::<deck::Deck>().accounts();
+    report.check(accounts.len() == before + 1, format!("menu Nova conta cria a conta ({} → {})", before, accounts.len()));
+    let Some(id) = accounts.last().map(|a| a.id) else { return };
+    report.check(app.get_webview(&crate::accounts::label(&id)).is_some(), "a página da conta nova existe");
+
+    on_main(app, move |app| crate::menus::dispatch(app, &format!("acc:power:{id}"))).await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    report.check(app.state::<deck::Deck>().read(|c| c.accounts.iter().any(|a| a.id == id && a.off)), "menu desliga a conta");
+    on_main(app, move |app| crate::menus::dispatch(app, &format!("acc:power:{id}"))).await;
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    report.check(app.state::<deck::Deck>().read(|c| c.accounts.iter().any(|a| a.id == id && !a.off)), "menu liga a conta de novo");
+
+    on_main(app, move |app| crate::menus::dispatch(app, &format!("acc:power:{id}"))).await;
+    tokio::time::sleep(Duration::from_secs(2)).await;
+    crate::central::central_action(app.clone(), "turn-on".into(), Some(id), None);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    report.check(app.state::<deck::Deck>().read(|c| c.accounts.iter().any(|a| a.id == id && !a.off)), "\"Ligar\" da central liga a conta");
+
+    on_main(app, move |app| crate::menus::dispatch(app, &format!("lives:toggle:{id}"))).await;
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    report.check(crate::lives::has_window(app, id), "menu liga as lives da conta (a janela delas existe)");
+    crate::central::central_action(app.clone(), "toggle-lives".into(), Some(id), None);
+    tokio::time::sleep(Duration::from_secs(3)).await;
+    report.check(!crate::lives::has_window(app, id), "a central desliga as lives da conta");
+    crate::central::central_action(app.clone(), "toggle-lives".into(), Some(id), None);
+    tokio::time::sleep(Duration::from_secs(5)).await;
+    report.check(crate::lives::has_window(app, id), "a central liga as lives da conta");
+    report.check(true, "o app seguiu de pé em todos os caminhos");
 }
 
 /// A /hunt com as contas de verdade (DECK_DATA_DIR na pasta do app): não muda nada, só olha a 1ª conta.

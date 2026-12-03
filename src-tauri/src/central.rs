@@ -376,9 +376,17 @@ fn run_action(app: &AppHandle, action: &str, id: Option<Uuid>, site: Option<Stri
     let app = app.clone();
     let site = site.as_deref().and_then(site_of);
     match (action, id) {
+        // Ligar as lives cria a janela delas (ver `deck::create_pages`); o resto volta para a main thread.
         ("toggle-lives", Some(id)) => {
-            lives::toggle_account(&app, id);
-            refresh(&app);
+            crate::deck::create_pages(&app, move |app| {
+                lives::toggle_account(app, id);
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || {
+                    refresh(&handle);
+                    emit(&handle);
+                });
+            });
+            return;
         }
         ("players", Some(id)) => lives::reveal(&app, id, 0),
         ("login", Some(id)) => {
@@ -386,7 +394,14 @@ fn run_action(app: &AppHandle, action: &str, id: Option<Uuid>, site: Option<Stri
                 lives::reveal_login(&app, id, site);
             }
         }
-        ("turn-on", Some(id)) => accounts::set_off(&app, id, false),
+        ("turn-on", Some(id)) => {
+            crate::deck::create_pages(&app, move |app| {
+                accounts::set_off(app, id, false);
+                let handle = app.clone();
+                let _ = app.run_on_main_thread(move || emit(&handle));
+            });
+            return;
+        }
         ("config", _) => lives_config::open(&app),
         ("log", _) => points::open_log_window(&app),
         ("refresh", _) => refresh(&app),

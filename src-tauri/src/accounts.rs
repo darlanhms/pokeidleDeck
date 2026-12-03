@@ -1,4 +1,5 @@
-//! As contas: a webview de cada uma e o que se faz com ela. Tudo aqui roda na main thread.
+//! As contas: a webview de cada uma e o que se faz com ela. Adicionar, restaurar e ligar podem vir de fora
+//! da main thread no Windows (`deck::create_pages`), por isso atualizam o deck com `refresh_later`.
 
 use crate::{
     automation, lives,
@@ -7,13 +8,20 @@ use crate::{
     page::Page,
     prompt, webkit,
 };
-use std::time::Duration;
+use std::{
+    sync::atomic::{AtomicU32, Ordering},
+    time::Duration,
+};
 use tauri::{
-    utils::config::BackgroundThrottlingPolicy, webview::PageLoadEvent, AppHandle, LogicalPosition,
-    LogicalSize, Manager, Webview, WebviewBuilder, WebviewUrl, Window,
+    utils::config::BackgroundThrottlingPolicy,
+    webview::{NewWindowResponse, PageLoadEvent},
+    AppHandle, LogicalPosition, LogicalSize, Manager, Webview, WebviewBuilder, WebviewUrl, WebviewWindowBuilder, Window,
 };
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind, MessageDialogResult};
 use uuid::Uuid;
+
+/// Numera as janelas que o jogo abre (cada uma precisa de um rótulo próprio).
+static POPUPS: AtomicU32 = AtomicU32::new(0);
 
 pub const GAME_URL: &str = "https://pokeidle.io/app";
 /// Safari de verdade: com o user agent padrão do WKWebView alguns sites servem uma versão capada.
@@ -75,6 +83,32 @@ pub fn spawn(window: &Window, account: &Account) -> tauri::Result<Webview> {
             }
             deck::refresh_later(app);
         });
+    // Links que o jogo abre em janela nova (o "votar", por exemplo): sem isto o WebView2 descarta o pedido em
+    // silêncio. Abre numa janela própria, no mesmo navegador da conta (mesmo login e cookies, e o
+    // `window.opener` continua valendo para a página que abriu).
+    let app = window.app_handle().clone();
+    let builder = builder.on_new_window(move |url, features| {
+        if !matches!(url.scheme(), "http" | "https") {
+            return NewWindowResponse::Deny;
+        }
+        let label = format!("popup-{}-{}", id.simple(), POPUPS.fetch_add(1, Ordering::Relaxed));
+        let result = WebviewWindowBuilder::new(&app, &label, WebviewUrl::External("about:blank".parse().unwrap()))
+            .title(url.host_str().unwrap_or("PokeIdle"))
+            .inner_size(1000.0, 780.0)
+            .center()
+            .window_features(features)
+            .on_document_title_changed(|window, title| {
+                let _ = window.set_title(&title);
+            })
+            .build();
+        match result {
+            Ok(window) => NewWindowResponse::Create { window },
+            Err(err) => {
+                eprintln!("[deck] não abriu a janela de {url}: {err}");
+                NewWindowResponse::Deny
+            }
+        }
+    });
     let webview = window.add_child(builder, LogicalPosition::new(0.0, 0.0), LogicalSize::new(10.0, 10.0))?;
     webkit::attach(&webview, page);
     if account.muted {
@@ -103,7 +137,7 @@ pub fn add(app: &AppHandle) -> Option<Uuid> {
         Some(account)
     })?;
     attach(app, &account);
-    deck::refresh(app);
+    deck::refresh_later(app);
     if std::env::var_os("DECK_SELFTEST").is_none() {
         prompt::rename(app, account.id, "Nova conta");
     }
@@ -124,7 +158,7 @@ pub fn restore(app: &AppHandle, id: Uuid) {
         if !account.off {
             attach(app, &account);
         }
-        deck::refresh(app);
+        deck::refresh_later(app);
     }
 }
 
@@ -234,7 +268,7 @@ pub fn set_off(app: &AppHandle, id: Uuid, off: bool) {
             None => attach(app, &account),
         }
     }
-    deck::refresh(app);
+    deck::refresh_later(app);
 }
 
 pub fn toggle_mute(app: &AppHandle, id: Uuid) {

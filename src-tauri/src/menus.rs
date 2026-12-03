@@ -302,7 +302,8 @@ pub fn dispatch(app: &AppHandle, action: &str) {
                 "power" => {
                     let off = deck.read(|c| c.accounts.iter().find(|a| a.id == id).map(|a| a.off));
                     if let Some(off) = off {
-                        accounts::set_off(app, id, !off);
+                        // Ligar cria a webview da conta (e as lives): ver `deck::create_pages`.
+                        deck::create_pages(app, move |app| accounts::set_off(app, id, !off));
                     }
                 }
                 "mute" => accounts::toggle_mute(app, id),
@@ -321,12 +322,15 @@ pub fn dispatch(app: &AppHandle, action: &str) {
             }
         }
         (Some("lives"), Some(verb)) => lives_action(app, verb, rest.unwrap_or_default()),
+        // Adicionar e restaurar criam webview e janela: ver `deck::create_pages`.
         (Some("deck"), Some("add")) => {
-            accounts::add(app);
+            deck::create_pages(app, |app| {
+                accounts::add(app);
+            });
         }
         (Some("deck"), Some("restore")) => {
             if let Some(id) = rest.and_then(|r| Uuid::parse_str(r).ok()) {
-                accounts::restore(app, id);
+                deck::create_pages(app, move |app| accounts::restore(app, id));
             }
         }
         (Some("deck"), Some("stack")) => {
@@ -385,7 +389,7 @@ fn lives_action(app: &AppHandle, verb: &str, rest: &str) {
     };
     let channel = parts.next().filter(|c| *c != "*").map(String::from);
     match (verb, id, site) {
-        ("toggle", Some(id), _) => lives::toggle_account(app, id),
+        ("toggle", Some(id), _) => deck::create_pages(app, move |app| lives::toggle_account(app, id)),
         ("close", Some(id), Some(site)) => lives::close_live(app, id, site, channel),
         ("reopen", Some(id), Some(site)) => lives::reopen_live(app, id, site, channel),
         ("show", _, _) => lives::reveal_all(app),
