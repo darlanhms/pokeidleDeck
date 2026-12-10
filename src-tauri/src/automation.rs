@@ -194,7 +194,7 @@ pub async fn echo_from(app: &AppHandle, source: Uuid, click: Click) {
         let label = label.clone();
         tauri::async_runtime::spawn(async move {
             if webkit::call_async(&target, &script, EVAL_TIMEOUT).await.as_deref() != Ok("true") {
-                note(&app, id, format!("eco: {label} não está nesta tela"));
+                note(&app, id, format!("espelhar: {label} não está nesta tela"));
             }
         });
     }

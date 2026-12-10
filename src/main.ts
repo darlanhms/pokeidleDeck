@@ -180,7 +180,7 @@ function renderTop(v: DeckView) {
     button.ariaPressed = String(on);
     button.lastChild!.textContent = text;
   };
-  pill("#echo", v.echo, v.echo ? "Eco ligado" : "Eco");
+  pill("#echo", v.echo, v.echo ? "Espelhando cliques" : "Espelhar cliques");
   pill("#ultra", v.ultra, v.ultra ? "ULTRA ligado" : "ULTRA");
   $("#ultra-menu").classList.toggle("on", v.ultra);
 
@@ -200,6 +200,17 @@ function renderHeader(v: DeckView, pane: Pane, r: Rect): HTMLElement {
   const details = [coins && `ouro ${coins}`, pane.startedAt && `rodando há ${uptime(pane.startedAt)}`].filter(Boolean).join(" · ");
   name.title = `${narrow && details ? `${details}\n` : ""}Arraste até o cabeçalho de outra conta para trocar de lugar`;
   const header = el("div", { className: "pane-header" }, el("span", { className: `dot ${dotClass(pane)}` }), name);
+
+  if (v.echo && !pane.off) {
+    const echo = actionButton(
+      icons.echo,
+      "Espelhando cliques: o que você clica nesta conta é clicado também nas outras. Clique para desligar.",
+      () => action("deck:echo"),
+      `chip accent ${narrow ? "icon-only" : ""}`,
+    );
+    if (!narrow) echo.append("Espelhando");
+    header.append(echo);
+  }
 
   const note = activeNote(pane.id);
   const warning = note ?? (!pane.off && reports.get(pane.id)?.login ? "Na tela de login: entre ou desligue" : null);
