@@ -102,6 +102,8 @@ Campos que o deck não sabe ainda vêm `null` (conta desligada, na tela de login
   "rodandoDesde": 1733800000000,
   "nick": "ash", "nivel": 87, "nivelPct": 42.5, "ouro": 1234567, "gemas": 12,
   "local": { "tipo": "hunt", "nome": "Rota 7" },
+  "achados": { "lugar": "hunt", "desde": 1733800000000, "shinies": { "vistos": 2, "capturados": 1 },
+               "drops": [{ "nome": "Boss Token", "qtd": 3 }] },
   "time": [{ "nome": "Charizard", "nivel": 2463, "hp": 5000, "maxHp": 5335, "shiny": false, "ativo": true }],
   "sessao": { "desde": 1733800000000, "abates": 1200, "ouro": 350000, "xp": 9000000, "capturas": 14, "shinies": 0,
               "fugas": 3, "mortes": 1, "ouroHora": 120000, "xpHora": 3100000, "abatesHora": 410, "capturasHora": 5 },
@@ -111,6 +113,10 @@ Campos que o deck não sabe ainda vêm `null` (conta desligada, na tela de login
 ```
 
 - `local.tipo`: `hunt`, `centro`, `safari`, `torre`, `boss` ou `null`.
+- `achados`: os do painel "Sessão" do jogo (zera quando o jogador zera lá), para o lugar da hunt atual. `lugar` é o
+  do jogo (`hunt`, `unova`, `outland`…). `shinies` é `null` onde shiny não aparece (outland); `drops` lista os itens
+  que caem naquele lugar (na outland: Boss Token, fragmentos, Sacrifice Bone), com `qtd` 0 quando ainda não caiu.
+  `null` fora de hunt.
 - `time`: pela ordem dos slots; `ativo` é o que está em campo.
 - `sessao`: desde que a página do jogo abriu; as taxas `…Hora` são da última hora (ou do tempo de sessão, se menor).
 - `lives`: texto pronto, uma linha por site, ou `null`.

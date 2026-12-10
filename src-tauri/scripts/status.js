@@ -44,6 +44,26 @@
     while (recent.length && recent[0][0] < now - WINDOW_MS) recent.shift();
   };
 
+  // Achados da sessão do jogo (o painel "Sessão": shinies vistos e capturados, drops da outland), lidos de onde o
+  // próprio jogo guarda (localStorage, a cada 2 s), para bater com o que ele mostra. Zera quando o jogador zera lá.
+  let session_mod = null;
+  import(game('/sessao-hunt.mjs')).then((m) => { session_mod = m; }).catch(() => { });
+  const findsSummary = () => {
+    if (!fields?.nick || !fields.huntSlug) return null;
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(`sessao-hunt:${String(fields.nick).toLowerCase()}`) ?? 'null'); } catch { }
+    if (!saved) return null;
+    const hunt = hunts.find((h) => h.slug === fields.huntSlug);
+    const lugar = session_mod?.lugarDaHunt?.(hunt) ?? (hunt?.area === 'outland' ? 'outland' : 'hunt');
+    const visible = session_mod?.achadosVisiveis?.(saved, lugar);
+    const count = (k) => Number(saved[k]) || 0;
+    const drops = (session_mod?.DROPS_SESSAO ?? [])
+      .filter((d) => (visible ? visible.has(d.campo) : d.onde === lugar))
+      .map((d) => ({ nome: d.nome, qtd: count(d.campo) }));
+    const shinies = !visible || visible.has('shiniesVistos') ? { vistos: count('shiniesVistos'), capturados: count('shinies') } : null;
+    return { lugar, desde: Date.now() - (Number(saved.ms) || 0), shinies, drops };
+  };
+
   // A curva de XP do treinador vem do próprio jogo; sem ela o nível aparece sem a barra.
   let xpOfLevel = null;
   import(game('/shared/boost-atrasados.mjs')).then((m) => { xpOfLevel = m.xpTotalDoNivel; }).catch(() => { });
@@ -89,6 +109,7 @@
       ouro: num(fields.gold),
       gemas: num(fields.orbs),
       local: place(),
+      achados: findsSummary(),
       time: team,
       sessao: {
         desde: session.since,
@@ -176,6 +197,9 @@
           remember('kill', gold, xp);
         }
         break;
+      case 'bossMorto':
+        emit({ tipo: 'boss', texto: `derrotou o boss ${e.nome ?? ''}`.trim() });
+        break;
       case 'capturado':
         captured(e);
         break;
@@ -196,9 +220,6 @@
         break;
       case 'evolucao':
         emit({ tipo: 'evolucao', texto: `${e.de ?? 'um pokémon'} evoluiu para ${e.nome ?? '?'}` });
-        break;
-      case 'bossMorto':
-        emit({ tipo: 'boss', texto: `derrotou o boss ${e.nome ?? ''}`.trim() });
         break;
       case 'marketVendido': {
         const value = e.moeda === 'orb' ? `${fmt(e.valor)} gemas` : `${fmt(e.valor)} de ouro`;

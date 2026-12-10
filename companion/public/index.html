@@ -177,6 +177,17 @@
       .barra { flex: 1; height: 6px; border-radius: 999px; background: var(--bar); overflow: hidden; }
       .barra > i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
       .metricas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+      .achados {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 12px; padding: 8px 10px;
+        border-radius: 10px; background: var(--card-2); color: var(--muted); font-size: 14px; text-align: left;
+      }
+      .achados b { color: var(--text); }
+      .achados.tem { background: var(--warn-soft); }
+      .achados.tem b { color: var(--warn); }
+      .achados .ach-ic { font-size: 14px; }
+      .achados .ach-drop { white-space: nowrap; }
+      .achados .ach-drop.tem b { color: var(--ok); }
+      .achados .ach-onde { margin-left: auto; font-size: 12px; color: var(--off); }
       .metrica { min-width: 0; }
       .metrica span { display: block; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
       .metrica b { display: block; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
