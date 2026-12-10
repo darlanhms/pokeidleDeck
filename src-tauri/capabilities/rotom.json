@@ -1,0 +1,15 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "rotom",
+  "description": "O cockpit da Rotom Sniper de cada conta",
+  "windows": ["rotom-*"],
+  "permissions": [
+    "core:default",
+    "allow-rotom-storage-get",
+    "allow-rotom-storage-set",
+    "allow-rotom-storage-remove",
+    "allow-rotom-cockpit",
+    "allow-rotom-game-open",
+    "allow-rotom-send"
+  ]
+}

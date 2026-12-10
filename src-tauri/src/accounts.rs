@@ -61,6 +61,7 @@ pub fn spawn(window: &Window, account: &Account) -> tauri::Result<Webview> {
         .initialization_script(REPORT_JS);
     let builder = crate::hunt::scripts(window.app_handle())
         .into_iter()
+        .chain(crate::rotom::scripts(window.app_handle()))
         .fold(builder, |b, script| b.initialization_script(script))
         .on_page_load(move |webview, payload| {
             // Desligar navega para about:blank; isso não é "carregando" o jogo.

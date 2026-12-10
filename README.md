@@ -51,6 +51,14 @@ No menu **⋯**, **Onde caçar** liga a extensão [/hunt for PokeIdle](https://p
 acima do seu pokémon em campo as melhores hunts por XP/h e ouro/h. O deck baixa a versão publicada da extensão
 na primeira vez e a mantém atualizada; o código dela não vem com o deck.
 
+### Rotom Sniper (mercado)
+
+No menu **⋯**, **Rotom Sniper** liga a extensão [Rotom Sniper](https://chromewebstore.google.com/detail/olccbpdjdkbfgondiiaicmlifhbcggmk),
+que compra no Mercado da Comunidade pelas regras que você criar (itens, shiny, P5, nota) e mostra seus anúncios
+e o catálogo. Cada conta tem o próprio cockpit, no **⋯** da conta (**Rotom Sniper…**), com regras e dados
+separados: um comando do cockpit vale só para aquela conta. Ela gasta Gemas e Coins sozinha, e a "Reposição
+automática" dela faz o mesmo que a Recompra do deck: deixe só uma das duas ligada em cada conta.
+
 ### Lives da Twitch e da Kick
 
 O jogo dá bônus de XP, captura e shiny em troca dos pontos dos canais dos streamers oficiais. O deck:

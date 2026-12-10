@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rotom-cockpit"
+description = "Enables the rotom_cockpit command without any pre-configured scope."
+commands.allow = ["rotom_cockpit"]
+
+[[permission]]
+identifier = "deny-rotom-cockpit"
+description = "Denies the rotom_cockpit command without any pre-configured scope."
+commands.deny = ["rotom_cockpit"]
