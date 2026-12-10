@@ -17,6 +17,11 @@ Multiplataforma: macOS e Windows.
 
 </div>
 
+> [!TIP]
+> **Novo: [Companion no celular](#companion-no-celular).** Veja as contas de qualquer lugar e receba uma notificação
+> quando pegar um shiny, um pokémon de nota alta ou quando uma conta parar. Sem servidor guardando nada: tudo passa
+> cifrado de ponta a ponta.
+
 ---
 
 Um app multiplataforma (macOS e Windows) que joga o [PokeIdle](https://pokeidle.io) em até 4 contas ao mesmo tempo,
@@ -99,29 +104,39 @@ vale só para aquela conta.
 
 ## Companion no celular
 
-Acompanhe as contas pelo celular, de qualquer lugar, enquanto o deck estiver aberto no computador:
+**As suas contas no bolso.** O deck continua jogando no computador, e o celular mostra o que está acontecendo e avisa
+quando vale a pena olhar.
 
-- Cada conta: onde está caçando, nível do treinador, ouro, gemas, ouro/h e xp/h, o time com o HP, a sessão
-  (abates, capturas, shinies, mortes), o estoque da recompra e as lives tocando.
-- Atividade: cada captura com a nota do pokémon, time caído, auto-hunt parado sem itens, vendas no mercado,
-  lance superado no leilão e conta que caiu.
-- Notificações no celular para o que você escolher: shiny, nota mínima, sem itens, venda, leilão, conta caiu.
+<p align="center">
+  <img src="docs/companion-contas-aberta.png" alt="Companion: conta aberta com nível, ouro, ritmo e o time" width="240">
+  <img src="docs/companion-atividade.png" alt="Companion: feed de atividade com capturas e notas" width="240">
+  <img src="docs/companion-alertas.png" alt="Companion: escolha dos alertas" width="240">
+</p>
+
+| | |
+|---|---|
+| **Contas** | Onde cada conta está caçando, nível do treinador, ouro, gemas, ouro/h e xp/h, o time com o HP de cada pokémon, os números da sessão (abates, capturas, shinies, mortes), o estoque da recompra e as lives tocando. |
+| **Atividade** | Cada captura com a **nota do pokémon** (a mesma Nota da Calculadora do jogo), time caído, auto-hunt parado sem itens, vendas no mercado, lance superado no leilão e conta que caiu. |
+| **Alertas** | Notificação no celular para o que você escolher: shiny, nota mínima, sem itens, time morreu, venda, leilão e conta caiu. |
+
+Funciona no iPhone e no Android, sem loja e sem instalar nada além de um atalho na tela inicial.
 
 ### Como ligar
 
-1. Clique em **Companion**, na barra de cima do deck. Aparece um QR.
+1. Clique em **Companion**, na barra de cima do deck (ao lado do ULTRA). Aparece um QR.
 2. Aponte a câmera do celular para o QR. No iPhone, use **Compartilhar → Adicionar à Tela de Início**, abra o app
    pelo ícone e escaneie de novo por dentro dele (é o único jeito de o iPhone mandar notificações).
-3. No app, toque em **Ativar notificações**.
+3. No app, toque em **Ativar notificações** e em **Testar notificação**.
 
-O celular fica pareado: não precisa escanear de novo. Para tirar um aparelho, abra o **Companion** no deck e
-clique em **Desparear**.
+O celular fica pareado: não precisa escanear de novo. O botão **Companion** fica aceso enquanto houver algum celular
+pareado. Para tirar um aparelho, abra o **Companion** no deck e clique em **Desparear**; o celular volta ao começo,
+sem nenhum dado.
 
 ### Privacidade
 
-O deck e o celular conversam por um relay que só repassa mensagens cifradas de ponta a ponta: o servidor não
-guarda nada e não consegue ler o que passa. As notificações saem do próprio deck, também cifradas. Com o deck
-fechado, o celular não recebe nada.
+O deck e o celular conversam por um relay que só repassa mensagens cifradas de ponta a ponta: o servidor não guarda
+nada e não consegue ler o que passa. As notificações saem do próprio deck, também cifradas. Com o deck fechado, o
+celular não recebe nada.
 
 ## Instalar no macOS
 
@@ -199,6 +214,33 @@ npm run tauri dev
 ```
 
 Testes: `npm test` e `cargo test` em `src-tauri`. Os autotestes que abrem o app estão em `SPIKE.md`.
+
+### Companion em desenvolvimento
+
+O relay e a PWA ficam em `companion/` (um Worker da Cloudflare); o protocolo está em `docs/companion.md`. O deck de
+desenvolvimento (`npm run tauri dev`) fala com um **relay local**, nunca com o de quem usa:
+
+```
+npm run companion        # relay + PWA locais em http://localhost:8787
+npm run tauri dev        # em outro terminal
+```
+
+| Ambiente | Relay | Quem usa |
+|---|---|---|
+| Local | `http://localhost:8787` (`npm run companion`) | padrão do `tauri dev` |
+| Staging | `https://pokeidle-companion-staging.<conta>.workers.dev` | testar no celular de verdade |
+| Produção | `https://pokeidle-companion.<conta>.workers.dev` | o deck instalado (release) |
+
+O celular não abre `localhost` nem funciona sem HTTPS (câmera e notificações), então para testar no celular publique
+em staging e aponte o deck para lá:
+
+```
+npm --prefix companion run deploy:staging
+DECK_COMPANION_URL=https://pokeidle-companion-staging.<conta>.workers.dev npm run tauri dev
+```
+
+Produção só com a mudança testada: `npm --prefix companion run deploy`. A PWA e o relay de produção atendem todo
+mundo que usa o deck.
 
 Para lançar uma versão, suba uma tag `v*`. O GitHub Actions (`.github/workflows/release.yml`) roda os testes,
 gera o `.dmg` universal do macOS e o instalador `.exe` do Windows, e publica os dois no Release:

@@ -800,7 +800,7 @@ function itemEvento(ev) {
   const meio = el("div", "ev-meio");
   let texto = ev.texto || ev.tipo || "";
   if (captura && ev.nome) texto = `${ev.shiny ? "Shiny " : ""}${ev.nome}${ehNum(ev.nivel) ? ` · nv ${fmtInt.format(ev.nivel)}` : ""}`;
-  meio.append(el("div", "ev-texto", texto));
+  meio.append(el("div", "ev-texto", texto.charAt(0).toUpperCase() + texto.slice(1)));
   const sub = el("div", "ev-sub");
   juntar(sub, [ev.conta, ehNum(ev.em) ? tempo(ev.em) : null, captura && ev.depot ? "foi pro depot" : null]);
   meio.append(sub);

@@ -12,5 +12,13 @@
   "durable_objects": {
     "bindings": [{ "name": "SALA", "class_name": "Sala" }]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }]
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Sala"] }],
+  // Para testar no celular sem mexer no de quem usa: pokeidle-companion-staging.<conta>.workers.dev.
+  "env": {
+    "staging": {
+      "durable_objects": {
+        "bindings": [{ "name": "SALA", "class_name": "Sala" }]
+      }
+    }
+  }
 }

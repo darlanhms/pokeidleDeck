@@ -20,6 +20,10 @@ use tokio::sync::{mpsc, Notify};
 use tokio_tungstenite::tungstenite::Message;
 use uuid::Uuid;
 
+/// O deck de desenvolvimento fala com o relay local (`npm run companion`), para não mexer no de quem usa.
+#[cfg(debug_assertions)]
+const DEFAULT_URL: &str = "http://localhost:8787";
+#[cfg(not(debug_assertions))]
 const DEFAULT_URL: &str = "https://pokeidle-companion.balaclava.workers.dev";
 const WINDOW: &str = "companion";
 const MAX_EVENTS: usize = 80;
