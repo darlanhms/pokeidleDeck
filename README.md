@@ -42,7 +42,7 @@ macOS, WebView2/Edge no Windows). Nasceu como a versão para Mac do
 
 - **Recompra:** compra pokébolas, poções e revives no Market quando o estoque fica abaixo do mínimo que você
   escolher, sem gastar abaixo de um piso de ouro. Pode pôr a poção escolhida em 1º na fila do "Usar Poções".
-- **Eco:** o que você faz numa conta se repete nas outras.
+- **Espelhar cliques:** o que você clica numa conta é clicado também nas outras (não é modo de economia).
 - **ULTRA** e **menos animações:** deixam o jogo mais leve com várias contas abertas.
 
 ### Onde caçar (/hunt)
