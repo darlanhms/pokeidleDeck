@@ -534,7 +534,8 @@ body.is-dragging * {
   flex-shrink: 1;
 }
 
-#lives svg {
+#lives svg,
+#companion svg {
   width: 13px;
   height: 13px;
 }
@@ -1533,4 +1534,94 @@ body.central {
 .menu button.package:disabled {
   opacity: 0.35;
   cursor: default;
+}
+
+/* Janela do companion no celular. */
+body.companion h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+
+body.companion .qr-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+body.companion #qr svg {
+  display: block;
+  width: 240px;
+  height: 240px;
+  border-radius: 8px;
+}
+
+body.companion .relay {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+body.companion .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+
+body.companion .dot.on {
+  background: var(--ok);
+}
+
+body.companion .dot.connecting {
+  background: var(--warn);
+}
+
+body.companion input.count {
+  width: 72px;
+}
+
+body.companion .phones {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+body.companion .phones li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  align-items: center;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--back);
+}
+
+body.companion .phones .name {
+  color: var(--text);
+}
+
+body.companion .phones .meta {
+  grid-column: 1;
+  color: var(--faint);
+  font-size: 12px;
+}
+
+body.companion .phones button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+body.companion .phones li.empty {
+  display: block;
+  color: var(--faint);
 }

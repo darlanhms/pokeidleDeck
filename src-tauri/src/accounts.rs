@@ -29,6 +29,7 @@ pub const USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Ap
 
 const RECOMPRA_JS: &str = include_str!("../scripts/recompra.js");
 const REPORT_JS: &str = include_str!("../scripts/report.js");
+const STATUS_JS: &str = include_str!("../scripts/status.js");
 const KEYS_JS: &str = include_str!("../scripts/keys.js");
 
 const DELETE_LABEL: &str = "Remover e apagar dados";
@@ -58,7 +59,8 @@ pub fn spawn(window: &Window, account: &Account) -> tauri::Result<Webview> {
         .initialization_script(motion)
         .initialization_script(automation::ECHO_JS)
         .initialization_script(RECOMPRA_JS)
-        .initialization_script(REPORT_JS);
+        .initialization_script(REPORT_JS)
+        .initialization_script(STATUS_JS);
     let builder = crate::hunt::scripts(window.app_handle())
         .into_iter()
         .chain(crate::rotom::scripts(window.app_handle()))

@@ -171,6 +171,7 @@ fn popup_at(app: &AppHandle, window: &Window, menu: &Menu<Wry>, x: f64, y: f64) 
 pub fn deck_menu(app: AppHandle, window: Window, x: f64, y: f64) -> Result<(), String> {
     let build = || -> tauri::Result<Menu<Wry>> {
         let (stacked, count, hunt, rotom) = app.state::<Deck>().read(|c| (c.stacked, c.accounts.len(), c.hunt, c.rotom));
+        let echo = app.state::<automation::Automation>().echo();
         let hunt_text = match crate::hunt::installed_version(&app) {
             Some(version) if hunt => format!("Onde caçar (extensão /hunt {version})"),
             _ => "Onde caçar (extensão /hunt)".to_owned(),
@@ -187,6 +188,8 @@ pub fn deck_menu(app: AppHandle, window: Window, x: f64, y: f64) -> Result<(), S
                 &CheckMenuItem::with_id(&app, "deck:stack", "Duas contas empilhadas", count == 2, stacked, None::<&str>)?,
                 &CheckMenuItem::with_id(&app, "deck:hunt", hunt_text, true, hunt, None::<&str>)?,
                 &CheckMenuItem::with_id(&app, "deck:rotom", rotom_text, true, rotom, None::<&str>)?,
+                &PredefinedMenuItem::separator(&app)?,
+                &CheckMenuItem::with_id(&app, "deck:echo", "Espelhar cliques entre as contas", true, echo, None::<&str>)?,
             ],
         )
     };
@@ -374,6 +377,7 @@ pub fn dispatch(app: &AppHandle, action: &str) {
         }
         (Some("deck"), Some("fullscreen")) => toggle_fullscreen(app),
         (Some("deck"), Some("lives")) => crate::central::open(app, None),
+        (Some("deck"), Some("companion")) => crate::companion::open(app),
         (Some("deck"), Some("focus")) => {
             let index = rest.and_then(|r| r.parse::<usize>().ok()).and_then(|n| n.checked_sub(1));
             let id = index.and_then(|i| deck.read(|c| c.accounts.get(i).map(|a| a.id)));

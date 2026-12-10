@@ -129,6 +129,8 @@ pub struct DeckView {
     pub ultra: bool,
     pub reduce_motion: bool,
     pub echo: bool,
+    /// Algum celular pareado com o companion.
+    pub companion: bool,
     pub header: f64,
     pub top_bar: f64,
     pub bottom_bar: f64,
@@ -298,6 +300,7 @@ pub fn view(app: &AppHandle) -> Option<DeckView> {
     let fullscreen = window.is_fullscreen().unwrap_or(false);
     let deck = app.state::<Deck>();
     let echo = app.state::<crate::automation::Automation>().echo();
+    let companion = crate::companion::active(app);
     let height = size.height - deck.inset();
     let area = layout::Rect {
         x: 0.0,
@@ -338,6 +341,7 @@ pub fn view(app: &AppHandle) -> Option<DeckView> {
             ultra: config.ultra,
             reduce_motion: config.reduce_motion,
             echo,
+            companion,
             header: HEADER,
             top_bar: TOP_BAR,
             bottom_bar: BOTTOM_BAR,

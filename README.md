@@ -13,9 +13,14 @@ Multiplataforma: macOS e Windows.
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-2a2e37?logo=windows)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2a2e37)](LICENSE)
 
-[macOS](#instalar-no-macos) · [Windows](#instalar-no-windows) · [O que faz](#o-que-ele-faz) · [Extensões](#extensões) · [Primeiros passos](#primeiros-passos) · [Sempre gratuito](#sempre-gratuito)
+[macOS](#instalar-no-macos) · [Windows](#instalar-no-windows) · [O que faz](#o-que-ele-faz) · [Extensões](#extensões) · [Companion](#companion-no-celular) · [Primeiros passos](#primeiros-passos) · [Sempre gratuito](#sempre-gratuito)
 
 </div>
+
+> [!TIP]
+> **Novo: [Companion no celular](#companion-no-celular).** Veja as contas de qualquer lugar e receba uma notificação
+> quando pegar um shiny, um pokémon de nota alta ou quando uma conta parar. Sem servidor guardando nada: tudo passa
+> cifrado de ponta a ponta.
 
 ---
 
@@ -42,7 +47,8 @@ macOS, WebView2/Edge no Windows). Nasceu como a versão para Mac do
 
 - **Recompra:** compra pokébolas, poções e revives no Market quando o estoque fica abaixo do mínimo que você
   escolher, sem gastar abaixo de um piso de ouro. Pode pôr a poção escolhida em 1º na fila do "Usar Poções".
-- **Espelhar cliques:** o que você clica numa conta é clicado também nas outras (não é modo de economia).
+- **Espelhar cliques** (no **⋯** da barra de cima): o que você clica numa conta é clicado também nas outras (não é
+  modo de economia).
 - **ULTRA** e **menos animações:** deixam o jogo mais leve com várias contas abertas.
 
 ### Lives da Twitch e da Kick
@@ -95,6 +101,42 @@ vale só para aquela conta.
 > O Rotom Sniper gasta Gemas e Coins sozinho, seguindo as regras que você criar. Confira os tetos de preço antes
 > de ligar uma regra. A "Reposição automática" dele faz o mesmo que a **Recompra** do deck: deixe só uma das duas
 > ligada em cada conta, senão as duas compram.
+
+## Companion no celular
+
+**As suas contas no bolso.** O deck continua jogando no computador, e o celular mostra o que está acontecendo e avisa
+quando vale a pena olhar.
+
+<p align="center">
+  <img src="docs/companion-contas-aberta.png" alt="Companion: conta aberta com nível, ouro, ritmo e o time" width="240">
+  <img src="docs/companion-atividade.png" alt="Companion: feed de atividade com capturas e notas" width="240">
+  <img src="docs/companion-alertas.png" alt="Companion: escolha dos alertas" width="240">
+</p>
+
+| | |
+|---|---|
+| **Contas** | Onde cada conta está caçando, nível do treinador, ouro, gemas, ouro/h e xp/h, o time com o HP de cada pokémon, os números da sessão (abates, capturas, shinies, mortes), o estoque da recompra e as lives tocando. |
+| **Atividade** | Cada captura com a **nota do pokémon** (a mesma Nota da Calculadora do jogo), time caído, auto-hunt parado sem itens, vendas no mercado, lance superado no leilão e conta que caiu. |
+| **Alertas** | Notificação no celular para o que você escolher: shiny, nota mínima, sem itens, time morreu, venda, leilão e conta caiu. |
+
+Funciona no iPhone e no Android, sem loja e sem instalar nada além de um atalho na tela inicial.
+
+### Como ligar
+
+1. Clique em **Companion**, na barra de cima do deck (ao lado do ULTRA). Aparece um QR.
+2. Aponte a câmera do celular para o QR. No iPhone, use **Compartilhar → Adicionar à Tela de Início**, abra o app
+   pelo ícone e escaneie de novo por dentro dele (é o único jeito de o iPhone mandar notificações).
+3. No app, toque em **Ativar notificações** e em **Testar notificação**.
+
+O celular fica pareado: não precisa escanear de novo. O botão **Companion** fica aceso enquanto houver algum celular
+pareado. Para tirar um aparelho, abra o **Companion** no deck e clique em **Desparear**; o celular volta ao começo,
+sem nenhum dado.
+
+### Privacidade
+
+O deck e o celular conversam por um relay que só repassa mensagens cifradas de ponta a ponta: o servidor não guarda
+nada e não consegue ler o que passa. As notificações saem do próprio deck, também cifradas. Com o deck fechado, o
+celular não recebe nada.
 
 ## Instalar no macOS
 
@@ -172,6 +214,33 @@ npm run tauri dev
 ```
 
 Testes: `npm test` e `cargo test` em `src-tauri`. Os autotestes que abrem o app estão em `SPIKE.md`.
+
+### Companion em desenvolvimento
+
+O relay e a PWA ficam em `companion/` (um Worker da Cloudflare); o protocolo está em `docs/companion.md`. O deck de
+desenvolvimento (`npm run tauri dev`) fala com um **relay local**, nunca com o de quem usa:
+
+```
+npm run companion        # relay + PWA locais em http://localhost:8787
+npm run tauri dev        # em outro terminal
+```
+
+| Ambiente | Relay | Quem usa |
+|---|---|---|
+| Local | `http://localhost:8787` (`npm run companion`) | padrão do `tauri dev` |
+| Staging | `https://pokeidle-companion-staging.<conta>.workers.dev` | testar no celular de verdade |
+| Produção | `https://pokeidle-companion.<conta>.workers.dev` | o deck instalado (release) |
+
+O celular não abre `localhost` nem funciona sem HTTPS (câmera e notificações), então para testar no celular publique
+em staging e aponte o deck para lá:
+
+```
+npm --prefix companion run deploy:staging
+DECK_COMPANION_URL=https://pokeidle-companion-staging.<conta>.workers.dev npm run tauri dev
+```
+
+Produção só com a mudança testada: `npm --prefix companion run deploy`. A PWA e o relay de produção atendem todo
+mundo que usa o deck.
 
 Para lançar uma versão, suba uma tag `v*`. O GitHub Actions (`.github/workflows/release.yml`) roda os testes,
 gera o `.dmg` universal do macOS e o instalador `.exe` do Windows, e publica os dois no Release:

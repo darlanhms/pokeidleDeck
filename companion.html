@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Companion</title>
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/companion.ts" defer></script>
+  </head>
+  <body class="dialog companion">
+    <main>
+      <p class="info">
+        Aponte a câmera do celular para o QR, ou escaneie pelo app depois de instalado. O celular recebe o estado das
+        contas e um alerta a cada captura que bate nas regras abaixo. Tudo passa cifrado: o servidor só repassa.
+      </p>
+      <div class="qr-box">
+        <div id="qr" aria-label="QR de pareamento"></div>
+        <p class="relay"><span id="relay-dot" class="dot"></span><span id="relay-text"></span></p>
+        <button type="button" class="link" id="copy-link">Copiar o link</button>
+      </div>
+
+      <section>
+        <h2>Alertas de captura</h2>
+        <div class="row">
+          <label><input type="checkbox" id="alert-shiny" /> Shiny</label>
+          <label><input type="checkbox" id="alert-nota-on" /> Nota a partir de</label>
+          <input type="number" class="count" id="alert-nota" min="0" max="10" step="0.1" />
+        </div>
+      </section>
+
+      <section>
+        <h2>Aparelhos</h2>
+        <ul id="phones" class="phones"></ul>
+      </section>
+    </main>
+  </body>
+</html>

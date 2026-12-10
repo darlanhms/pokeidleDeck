@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-account-event"
+description = "Enables the account_event command without any pre-configured scope."
+commands.allow = ["account_event"]
+
+[[permission]]
+identifier = "deny-account-event"
+description = "Denies the account_event command without any pre-configured scope."
+commands.deny = ["account_event"]
