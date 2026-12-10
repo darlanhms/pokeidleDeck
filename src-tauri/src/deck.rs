@@ -221,7 +221,11 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
             refresh(&handle);
         }
         WindowEvent::Moved(_) => remember_bounds(&handle),
-        WindowEvent::CloseRequested { .. } => save_window(&handle),
+        // As janelas de lives só se escondem ao fechar: sem sair aqui, o deck seguiria rodando invisível.
+        WindowEvent::CloseRequested { .. } => {
+            save_window(&handle);
+            handle.exit(0);
+        }
         _ => {}
     });
     Ok(())
