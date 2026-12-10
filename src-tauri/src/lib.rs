@@ -17,6 +17,7 @@ mod lives;
 mod lives_config;
 mod memory;
 mod hunt;
+mod rotom;
 mod official;
 mod page;
 mod points;
@@ -57,6 +58,7 @@ pub fn run() {
         .manage(central::Central::default())
         .manage(official::Official::default())
         .manage(hunt::Hunt::default())
+        .manage(rotom::Rotom::default())
         .invoke_handler(tauri::generate_handler![
             menus::deck_state,
             menus::deck_action,
@@ -82,6 +84,12 @@ pub fn run() {
             points::registro_open_file,
             automation::account_click,
             hunt::hunt_wishlist,
+            rotom::rotom_storage_get,
+            rotom::rotom_storage_set,
+            rotom::rotom_storage_remove,
+            rotom::rotom_cockpit,
+            rotom::rotom_game_open,
+            rotom::rotom_send,
             automation::restock_get,
             automation::restock_set,
             accounts::account_eval,
@@ -97,8 +105,10 @@ pub fn run() {
             #[cfg(windows)]
             log_to_file(handle);
             hunt::load(handle);
+            rotom::load(handle);
             deck::setup(handle)?;
             hunt::update_later(handle);
+            rotom::update_later(handle);
             memory::start(handle);
             if std::env::var_os("DECK_SELFTEST").is_none() {
                 let handle = handle.clone();

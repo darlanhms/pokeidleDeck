@@ -277,6 +277,8 @@ pub struct DeckConfig {
     pub lives: LivesConfig,
     /// A extensão /hunt (onde caçar) injetada nas contas.
     pub hunt: bool,
+    /// A extensão Rotom Sniper injetada nas contas, cada uma com o próprio cockpit.
+    pub rotom: bool,
 }
 
 impl Default for DeckConfig {
@@ -297,6 +299,7 @@ impl Default for DeckConfig {
             reduce_motion: true,
             lives: LivesConfig::default(),
             hunt: false,
+            rotom: false,
         }
     }
 }

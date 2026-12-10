@@ -1,8 +1,8 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "account-pages",
-  "description": "A página do jogo em cada conta: só reporta o próprio estado, os cliques do eco e o F11",
+  "description": "A página do jogo em cada conta: só reporta o próprio estado, os cliques do eco, o F11 e os dados da Rotom Sniper",
   "webviews": ["acc-*"],
   "remote": { "urls": ["https://pokeidle.io/*"] },
-  "permissions": ["allow-account-report", "allow-hunt-wishlist", "allow-account-click", "allow-page-key"]
+  "permissions": ["allow-account-report", "allow-hunt-wishlist", "allow-rotom-storage-get", "allow-rotom-storage-set", "allow-rotom-storage-remove", "allow-account-click", "allow-page-key"]
 }

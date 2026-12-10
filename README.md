@@ -13,7 +13,7 @@ Multiplataforma: macOS e Windows.
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-2a2e37?logo=windows)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2a2e37)](LICENSE)
 
-[macOS](#instalar-no-macos) · [Windows](#instalar-no-windows) · [O que faz](#o-que-ele-faz) · [Primeiros passos](#primeiros-passos)
+[macOS](#instalar-no-macos) · [Windows](#instalar-no-windows) · [O que faz](#o-que-ele-faz) · [Extensões](#extensões) · [Primeiros passos](#primeiros-passos) · [Sempre gratuito](#sempre-gratuito)
 
 </div>
 
@@ -45,12 +45,6 @@ macOS, WebView2/Edge no Windows). Nasceu como a versão para Mac do
 - **Espelhar cliques:** o que você clica numa conta é clicado também nas outras (não é modo de economia).
 - **ULTRA** e **menos animações:** deixam o jogo mais leve com várias contas abertas.
 
-### Onde caçar (/hunt)
-
-No menu **⋯**, **Onde caçar** liga a extensão [/hunt for PokeIdle](https://pokeidleguide.io/#hunt), que mostra
-acima do seu pokémon em campo as melhores hunts por XP/h e ouro/h. O deck baixa a versão publicada da extensão
-na primeira vez e a mantém atualizada; o código dela não vem com o deck.
-
 ### Lives da Twitch e da Kick
 
 O jogo dá bônus de XP, captura e shiny em troca dos pontos dos canais dos streamers oficiais. O deck:
@@ -62,6 +56,45 @@ O jogo dá bônus de XP, captura e shiny em troca dos pontos dos canais dos stre
 - Resgata em um clique o bônus que você escolher, no pacote que quiser (1h, 3h, 5h ou 10h), ou resgata
   sozinho. Também pega o baú de pontos da Twitch.
 - Bloqueia os anúncios das lives.
+
+## Extensões
+
+O deck pode rodar duas extensões feitas pela comunidade para o PokeIdle. Elas vêm **desligadas** e são opcionais.
+
+| Extensão | O que faz | De onde vem |
+|---|---|---|
+| **Onde caçar** ([/hunt for PokeIdle](https://pokeidleguide.io/#hunt)) | Mostra acima do seu pokémon em campo as melhores hunts por XP/h e ouro/h | Loja de extensões do Firefox |
+| **Rotom Sniper** ([Chrome Web Store](https://chromewebstore.google.com/detail/olccbpdjdkbfgondiiaicmlifhbcggmk)) | Compra no Mercado da Comunidade pelas regras que você criar (itens, shiny, P5, nota), mostra seus anúncios e o catálogo | Chrome Web Store |
+
+### Como funcionam
+
+- O código delas **não vem com o deck**. Ao ligar uma extensão pela primeira vez, o deck baixa a versão publicada
+  na loja oficial, como um navegador faria, e guarda na pasta de dados.
+- A cada abertura o deck confere se saiu uma versão nova e baixa; ela passa a valer na abertura seguinte.
+- Ligar ou desligar reabre as contas, já com ou sem a extensão.
+- Os problemas e sugestões de cada extensão são com quem a fez; os de como ela roda dentro do deck, aqui.
+
+### Ligar o Onde caçar
+
+1. Clique no **⋯** da barra de cima do deck.
+2. Marque **Onde caçar (extensão /hunt)**.
+3. O botão da /hunt aparece no jogo, em todas as contas.
+
+### Ligar o Rotom Sniper
+
+1. Clique no **⋯** da barra de cima do deck.
+2. Marque **Rotom Sniper (extensão do mercado)**.
+3. No **⋯** do cabeçalho de uma conta, **Rotom Sniper…** (o primeiro item) abre o cockpit dela, onde ficam as
+   regras de compra, o radar, os anúncios e o catálogo.
+
+No Chrome a extensão tem um cockpit só, que manda cada comando para todas as abas do jogo. No deck **cada conta
+tem o próprio cockpit**, com regras, tetos e histórico separados, e um comando (inclusive "comprar esta oferta")
+vale só para aquela conta.
+
+> [!WARNING]
+> O Rotom Sniper gasta Gemas e Coins sozinho, seguindo as regras que você criar. Confira os tetos de preço antes
+> de ligar uma regra. A "Reposição automática" dele faz o mesmo que a **Recompra** do deck: deixe só uma das duas
+> ligada em cada conta, senão as duas compram.
 
 ## Instalar no macOS
 
@@ -118,6 +151,18 @@ volta sem reinstalar o Windows.
 3. Para as lives, abra a pílula **Lives** na barra de cima e entre na Twitch e na Kick em cada conta, pelos
    avisos "Entrar na Twitch" e "Entrar na Kick". No Windows o login da Twitch abre numa janela à parte, que fecha
    sozinha quando você entra. Vincule também a Twitch e a Kick dentro do jogo, senão os pontos não viram bônus.
+
+## Sempre gratuito
+
+O PokeIdle Deck é e vai continuar **gratuito**, sem versão paga, anúncio ou função bloqueada. O código é aberto,
+sob a [licença MIT](LICENSE).
+
+Ajuda e sugestões são muito bem-vindas:
+
+- **Achou um problema ou tem uma ideia?** Abra uma [issue](https://github.com/darlanhms/pokeidleDeck/issues)
+  contando o que aconteceu (sistema, versão do deck e, se der, o passo a passo para repetir).
+- **Quer mexer no código?** Abra um pull request; a seção abaixo mostra como rodar o projeto.
+- **Gostou?** Uma estrela no repositório e indicar o deck para outros jogadores já ajudam bastante.
 
 ## Para desenvolvedores
 

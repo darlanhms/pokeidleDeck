@@ -2,6 +2,7 @@
 //! `shell`: layouts, ampliar, zoom, desligar, renomear, reordenar, remover e restaurar.
 //! `auto`: menos animações, eco, ULTRA e recompra, na tela de login (sem precisar de conta). Marca cada conta com um cookie e um item de localStorage no pokeidle.io e confere
 //! quem enxerga o quê, antes e depois de reabrir o app.
+//! `rotom`: a Rotom Sniper baixa, sobe na página, o cockpit abre e os dados ficam separados por conta.
 
 use crate::{config::DeckConfig, deck, webkit};
 use std::{fmt::Write as _, time::Duration};
@@ -44,6 +45,7 @@ pub fn start(app: AppHandle, phase: String) {
             "hunt" => hunt_phase(&app, &mut report).await,
             "paths" => creation_paths(&app, &mut report).await,
             "huntlive" => hunt_live(&app, &mut report).await,
+            "rotom" => rotom_phase(&app, &mut report).await,
             other => report.check(false, format!("fase desconhecida: {other}")),
         }
         let path = deck::data_dir(&app).join(format!("selftest-{phase}.txt"));
@@ -744,4 +746,99 @@ async fn hunt_live(app: &AppHandle, report: &mut Report) {
     )
     .await;
     report.check(probe.as_ref().is_ok_and(|v| v["botao"] == true), format!("o botão /hunt aparece ({probe:?})"));
+}
+
+async fn eval_in(app: &AppHandle, label: &str, script: &str) -> Result<serde_json::Value, String> {
+    let webview = app.get_webview(label).ok_or_else(|| format!("{label} não existe"))?;
+    let json = webkit::call_async(&webview, script, Duration::from_secs(20)).await?;
+    serde_json::from_str(&json).map_err(|e| e.to_string())
+}
+
+/// A Rotom Sniper na tela de login: não liga regra nenhuma e não compra nada.
+async fn rotom_phase(app: &AppHandle, report: &mut Report) {
+    let handle = app.clone();
+    let installed = tauri::async_runtime::spawn_blocking(move || crate::rotom::install(&handle)).await;
+    let version = installed.ok().and_then(Result::ok);
+    report.check(version.is_some(), format!("baixou a extensão da Chrome Web Store ({version:?})"));
+    crate::rotom::load(app);
+    report.check(crate::rotom::installed_version(app) == version, "a versão baixada é lida de novo da pasta");
+
+    if app.state::<deck::Deck>().accounts().len() < 2 {
+        on_main(app, |app| crate::menus::dispatch(app, "deck:add")).await;
+        tokio::time::sleep(Duration::from_secs(4)).await;
+    }
+    app.state::<deck::Deck>().update(|c| c.rotom = true);
+    on_main(app, crate::accounts::respawn_all).await;
+    let accounts = app.state::<deck::Deck>().accounts();
+    let (a, b) = (accounts[0].id, accounts[1].id);
+    report.check(wait_loaded(app, a).await && wait_loaded(app, b).await, "as contas reabriram com o jogo");
+    tokio::time::sleep(Duration::from_secs(4)).await;
+
+    let probe = eval(
+        app,
+        a,
+        "window.__deckRotomVisto = []; window.__rotomChrome?.storage.onChanged.addListener((c) => window.__deckRotomVisto.push(Object.keys(c)));\n\
+         addEventListener('message', (e) => e.data?.source === 'ROTOM_POPUP' && window.__deckRotomVisto.push(e.data.type));\n\
+         const salvo = await new Promise((r) => window.__rotomChrome.storage.local.get(['rotom_migracao_159'], r));\n\
+         return { shim: !!window.__rotomChrome, erros: window.__rotomErros || null, wsTrocado: window.WebSocket.toString().indexOf('[native code]') < 0, \
+           migracao: !!salvo.rotom_migracao_159, chromeDoJogo: typeof window.chrome?.storage };",
+    )
+    .await;
+    let ok = probe.as_ref().is_ok_and(|v| v["shim"] == true && v["erros"].is_null() && v["wsTrocado"] == true && v["migracao"] == true);
+    report.check(ok, format!("a extensão subiu na página, pegou o WebSocket e gravou pelo storage ({probe:?})"));
+    report.check(
+        probe.as_ref().is_ok_and(|v| v["chromeDoJogo"] == "undefined"),
+        "o jogo não vê um chrome.storage no window",
+    );
+
+    on_main(app, move |app| crate::menus::dispatch(app, &format!("acc:rotom:{a}"))).await;
+    let label = crate::rotom::cockpit_label(a);
+    let mut cockpit = Err(String::new());
+    for _ in 0..20 {
+        tokio::time::sleep(Duration::from_secs(1)).await;
+        cockpit = eval_in(
+            app,
+            &label,
+            "return { titulo: document.querySelector('.brand-title')?.textContent?.trim() || null, \
+               semJogo: document.getElementById('aviso-sem-jogo')?.hidden ?? null };",
+        )
+        .await;
+        if cockpit.as_ref().is_ok_and(|v| v["titulo"].is_string() && v["semJogo"] == true) {
+            break;
+        }
+    }
+    let ok = cockpit.as_ref().is_ok_and(|v| v["titulo"].is_string() && v["semJogo"] == true);
+    report.check(ok, format!("o cockpit abre pelo menu da conta e vê o jogo aberto ({cockpit:?})"));
+
+    let sent = eval_in(
+        app,
+        &label,
+        "await chrome.storage.local.set({ deck_teste: 42 });\n\
+         await new Promise((r) => chrome.tabs.sendMessage(1, { action: 'FETCH_COMMUNITY_CATALOG' }, r));\n\
+         return true;",
+    )
+    .await;
+    report.check(sent.is_ok(), format!("o cockpit grava e manda comando ({sent:?})"));
+    tokio::time::sleep(Duration::from_secs(1)).await;
+    let seen = eval(
+        app,
+        a,
+        "const v = await new Promise((r) => window.__rotomChrome.storage.local.get('deck_teste', r));\n\
+         return { valor: v.deck_teste ?? null, visto: window.__deckRotomVisto };",
+    )
+    .await;
+    let ok = seen.as_ref().is_ok_and(|v| {
+        let visto = v["visto"].to_string();
+        v["valor"] == 42 && visto.contains("deck_teste") && visto.contains("FETCH_COMMUNITY_CATALOG")
+    });
+    report.check(ok, format!("a página da conta recebe o dado e o comando do cockpit ({seen:?})"));
+    let other = eval(app, b, "const v = await new Promise((r) => window.__rotomChrome.storage.local.get(null, r)); return v.deck_teste ?? null;").await;
+    report.check(other.as_ref().is_ok_and(|v| v.is_null()), format!("a outra conta não vê os dados desta ({other:?})"));
+
+    crate::rotom::set(app, false);
+    tokio::time::sleep(Duration::from_secs(4)).await;
+    report.check(wait_loaded(app, a).await, "desligar reabre a conta");
+    let off = eval(app, a, "return !!window.__rotomChrome").await;
+    report.check(off.as_ref().is_ok_and(|v| v == false), format!("desligada, a extensão some ({off:?})"));
+    report.check(app.get_webview_window(&label).is_none(), "desligar fecha o cockpit");
 }

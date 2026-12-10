@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rotom-storage-get"
+description = "Enables the rotom_storage_get command without any pre-configured scope."
+commands.allow = ["rotom_storage_get"]
+
+[[permission]]
+identifier = "deny-rotom-storage-get"
+description = "Denies the rotom_storage_get command without any pre-configured scope."
+commands.deny = ["rotom_storage_get"]

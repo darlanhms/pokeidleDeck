@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-rotom-game-open"
+description = "Enables the rotom_game_open command without any pre-configured scope."
+commands.allow = ["rotom_game_open"]
+
+[[permission]]
+identifier = "deny-rotom-game-open"
+description = "Denies the rotom_game_open command without any pre-configured scope."
+commands.deny = ["rotom_game_open"]
