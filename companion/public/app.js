@@ -663,8 +663,56 @@ function itemTime(p) {
   return li;
 }
 
+const DROP_CURTO = {
+  "Boss Token": "Boss Token",
+  "Key Fragment": "Frag. de chave",
+  "Shiny Stone Fragment": "Frag. Shiny Stone",
+  "Bicycle Fragment": "Frag. de bicicleta",
+  "Sacrifice Bone": "Sacrifice Bone",
+  "Shiny Egg Fragment": "Frag. ovo shiny",
+};
+
+/** Resumo de uma linha dos achados da sessão do jogo, para o cartão fechado. */
+function faixaAchados(a) {
+  if (!a) return null;
+  const f = el("div", "achados");
+  if (a.shinies) {
+    const tem = a.shinies.vistos > 0 || a.shinies.capturados > 0;
+    f.classList.toggle("tem", tem);
+    f.append(el("span", "ach-ic", "✨"), el("b", "num", fmtInt.format(a.shinies.vistos)), " vistos · ",
+      el("b", "num", fmtInt.format(a.shinies.capturados)), " capturados");
+  }
+  const drops = (a.drops ?? []).filter((x) => !a.shinies || x.qtd > 0);
+  for (const x of drops) {
+    const p = el("span", `ach-drop${x.qtd > 0 ? " tem" : ""}`);
+    p.append(el("b", "num", fmtInt.format(x.qtd)), ` ${DROP_CURTO[x.nome] ?? x.nome}`);
+    f.append(p);
+  }
+  if (!f.childElementCount) return null;
+  const onde = el("span", "ach-onde", "na sessão");
+  f.append(onde);
+  return f;
+}
+
 function detalheConta(c) {
   const d = el("div", "conta-detalhe");
+
+  const a = c.achados;
+  if (a && (a.shinies || a.drops?.length)) {
+    const desde = ehNum(a.desde) ? el("small", null, "desde ") : null;
+    desde?.append(tempo(a.desde));
+    const b = bloco(a.lugar === "outland" ? "Drops da sessão" : "Achados da sessão", desde);
+    const g = el("div", "grade");
+    if (a.shinies) {
+      g.append(
+        celula("Shinies vistos", fmtNum(a.shinies.vistos), a.shinies.vistos > 0 ? "bom" : null),
+        celula("Shinies capturados", fmtNum(a.shinies.capturados), a.shinies.capturados > 0 ? "bom" : null),
+      );
+    }
+    for (const x of a.drops ?? []) g.append(celula(DROP_CURTO[x.nome] ?? x.nome, fmtNum(x.qtd), x.qtd > 0 ? "bom" : null));
+    b.append(g);
+    d.append(b);
+  }
 
   if (Array.isArray(c.time) && c.time.length) {
     const b = bloco("Time");
@@ -762,6 +810,10 @@ function cardConta(c) {
     cab.append(m);
   }
 
+  if (!sit.problema) {
+    const f = faixaAchados(c.achados);
+    if (f) cab.append(f);
+  }
   if (sit.aviso) cab.append(el("div", `alerta-conta ${sit.avisoCls}`, sit.aviso));
 
   card.append(cab, detalheConta(c));

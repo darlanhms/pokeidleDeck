@@ -495,6 +495,7 @@ fn account_json(app: &AppHandle, deck: &Deck, a: &crate::config::Account) -> ser
         "ouro": report.get("gold").cloned().filter(|g| !g.is_null()).unwrap_or_else(|| pick("ouro")),
         "gemas": pick("gemas"),
         "local": if connected { pick("local") } else { serde_json::Value::Null },
+        "achados": if connected { pick("achados") } else { serde_json::Value::Null },
         "time": pick("time"),
         "sessao": pick("sessao"),
         "estoque": estoque,

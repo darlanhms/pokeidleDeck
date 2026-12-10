@@ -239,11 +239,13 @@ npm --prefix companion run deploy:staging
 DECK_COMPANION_URL=https://pokeidle-companion-staging.<conta>.workers.dev npm run tauri dev
 ```
 
-Produção só com a mudança testada: `npm --prefix companion run deploy`. A PWA e o relay de produção atendem todo
-mundo que usa o deck.
+A produção sobe sozinha com a tag de versão (abaixo), depois que o deck foi gerado. A PWA e o relay de produção
+atendem todo mundo que usa o deck, então só suba a tag com a mudança testada em staging.
 
 Para lançar uma versão, suba uma tag `v*`. O GitHub Actions (`.github/workflows/release.yml`) roda os testes,
-gera o `.dmg` universal do macOS e o instalador `.exe` do Windows, e publica os dois no Release:
+gera o `.dmg` universal do macOS e o instalador `.exe` do Windows, publica os dois no Release e, por último,
+publica a PWA e o relay do Companion na Cloudflare (precisa dos segredos `CLOUDFLARE_API_TOKEN` e
+`CLOUDFLARE_ACCOUNT_ID` no repositório):
 
 ```
 git tag v0.3.0
