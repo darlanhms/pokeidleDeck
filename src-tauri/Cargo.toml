@@ -24,11 +24,21 @@ serde_json = "1"
 uuid = { version = "1.26.1", features = ["v4", "serde"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
-tokio = { version = "1", features = ["time", "sync"] }
+tokio = { version = "1", features = ["time", "sync", "net", "macros", "rt"] }
 ureq = { version = "2", default-features = false, features = ["json", "native-tls"] }
 native-tls = "0.2"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
+tokio-tungstenite = { version = "0.30.0", features = ["native-tls"] }
+futures-util = { version = "0.3.34", default-features = false, features = ["sink", "std"] }
+qrcode = { version = "0.15.0", default-features = false, features = ["svg"] }
+p256 = { version = "0.13", features = ["ecdh", "ecdsa", "pkcs8"] }
+hkdf = "0.12"
+sha2 = "0.10"
+hmac = "0.12"
+aes-gcm = "0.10"
+base64 = "0.22"
+rand_core = { version = "0.6", features = ["getrandom"] }
 
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration

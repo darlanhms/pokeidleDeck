@@ -4,6 +4,7 @@ compile_error!("O PokeIdle Deck roda no macOS 14+ e no Windows 10/11.");
 mod accounts;
 mod automation;
 mod central;
+mod companion;
 mod config;
 mod deck;
 #[cfg(target_os = "macos")]
@@ -41,7 +42,11 @@ pub fn run() {
     // Um deck só: dois abertos usariam as mesmas contas e o mesmo deck.json. Com outra pasta de dados
     // (autotestes) pode rodar junto.
     if std::env::var_os("DECK_DATA_DIR").is_none() {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            if args.iter().any(|a| a == "--parear") {
+                companion::open(app);
+                return;
+            }
             if let Some(window) = deck::main_window(app) {
                 let _ = window.unminimize();
                 let _ = window.set_focus();
@@ -59,6 +64,7 @@ pub fn run() {
         .manage(official::Official::default())
         .manage(hunt::Hunt::default())
         .manage(rotom::Rotom::default())
+        .manage(companion::Companion::default())
         .invoke_handler(tauri::generate_handler![
             menus::deck_state,
             menus::deck_action,
@@ -94,6 +100,9 @@ pub fn run() {
             automation::restock_set,
             accounts::account_eval,
             accounts::account_report,
+            companion::account_event,
+            companion::companion_state,
+            companion::companion_action,
             prompt::prompt_info,
             prompt::prompt_fit,
             prompt::prompt_submit,
@@ -106,6 +115,9 @@ pub fn run() {
             log_to_file(handle);
             hunt::load(handle);
             rotom::load(handle);
+            if std::env::var_os("DECK_SELFTEST").is_none() {
+                companion::load(handle);
+            }
             deck::setup(handle)?;
             hunt::update_later(handle);
             rotom::update_later(handle);

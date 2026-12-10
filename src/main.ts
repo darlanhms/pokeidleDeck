@@ -27,6 +27,7 @@ type DeckView = {
   ultra: boolean;
   reduceMotion: boolean;
   echo: boolean;
+  companion: boolean;
   header: number;
   topBar: number;
   bottomBar: number;
@@ -180,8 +181,8 @@ function renderTop(v: DeckView) {
     button.ariaPressed = String(on);
     button.lastChild!.textContent = text;
   };
-  pill("#echo", v.echo, v.echo ? "Espelhando cliques" : "Espelhar cliques");
   pill("#ultra", v.ultra, v.ultra ? "ULTRA ligado" : "ULTRA");
+  pill("#companion", v.companion, v.companion ? "Companion ativo" : "Companion");
   $("#ultra-menu").classList.toggle("on", v.ultra);
 
   $<HTMLButtonElement>("#zoom-menu").textContent = `${Math.round(v.zoom * 100)}%`;
@@ -411,7 +412,8 @@ $("#add").addEventListener("click", () => action("deck:add"));
 $("#ultra-menu").append(iconNode(icons.chevron));
 $("#deck-more").append(iconNode(icons.more));
 $("#lives").addEventListener("click", () => action("deck:lives"));
-$("#echo").addEventListener("click", () => action("deck:echo"));
+$("#companion").prepend(iconNode(icons.phone));
+$("#companion").addEventListener("click", () => action("deck:companion"));
 $("#ultra").addEventListener("click", () => action("deck:ultra"));
 $("#ultra-menu").addEventListener("click", (e) => popupBelow("ultra_menu", e.currentTarget as HTMLElement));
 $("#deck-more").addEventListener("click", (e) => popupBelow("deck_menu", e.currentTarget as HTMLElement));
