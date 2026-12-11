@@ -86,7 +86,7 @@ Celular → deck:
 ### Alertas
 
 ```json
-{ "shiny": true, "notaMin": 3.5, "semItens": true, "morte": false, "venda": true, "leilao": true, "caiu": true }
+{ "shiny": true, "notaMin": 3.5, "semItens": true, "morte": false, "venda": true, "leilao": true, "caiu": true, "pvp": false }
 ```
 
 `notaMin` pode ser `null` (desligado). Cada chave liga o push do tipo de evento de mesmo nome (`shiny` e `notaMin`
@@ -104,6 +104,10 @@ Campos que o deck não sabe ainda vêm `null` (conta desligada, na tela de login
   "local": { "tipo": "hunt", "nome": "Rota 7" },
   "achados": { "lugar": "hunt", "desde": 1733800000000, "shinies": { "vistos": 2, "capturados": 1 },
                "drops": [{ "nome": "Boss Token", "qtd": 3 }] },
+  "pvp": { "pontos": 734, "tier": { "id": "ouro", "divisao": "II", "progresso": 0.34 }, "posicao": 1820,
+           "vitorias": 212, "derrotas": 175, "sequencia": 3, "naFila": true, "autoFila": true,
+           "sessao": { "vitorias": 5, "derrotas": 2, "pontos": 41 },
+           "partidas": [{ "oponente": "fulano", "venci": true, "delta": 18, "amistoso": false, "em": 1733800000000 }] },
   "time": [{ "nome": "Charizard", "nivel": 2463, "hp": 5000, "maxHp": 5335, "shiny": false, "ativo": true }],
   "sessao": { "desde": 1733800000000, "abates": 1200, "ouro": 350000, "xp": 9000000, "capturas": 14, "shinies": 0,
               "fugas": 3, "mortes": 1, "ouroHora": 120000, "xpHora": 3100000, "abatesHora": 410, "capturasHora": 5 },
@@ -117,6 +121,9 @@ Campos que o deck não sabe ainda vêm `null` (conta desligada, na tela de login
   do jogo (`hunt`, `unova`, `outland`…). `shinies` é `null` onde shiny não aparece (outland); `drops` lista os itens
   que caem naquele lugar (na outland: Boss Token, fragmentos, Sacrifice Bone), com `qtd` 0 quando ainda não caiu.
   `null` fora de hunt.
+- `pvp`: o ranqueado. `tier.id` é o do jogo (`bronze`, `prata`, `ouro`, `platina`, `diamante`, `mestre`, `graomestre`,
+  `challenger`); `sessao` conta só as partidas desde que a página do jogo abriu (amistosos fora); `partidas` são as 10
+  últimas, a mais nova primeiro. `null` em conta que nunca entrou no PvP.
 - `time`: pela ordem dos slots; `ativo` é o que está em campo.
 - `sessao`: desde que a página do jogo abriu; as taxas `…Hora` são da última hora (ou do tempo de sessão, se menor).
 - `lives`: texto pronto, uma linha por site, ou `null`.
@@ -131,7 +138,7 @@ Campos que o deck não sabe ainda vêm `null` (conta desligada, na tela de login
 
 `tipo`: `captura` (com os campos do pokémon), `semItens` (o auto-hunt parou sem itens), `morte` (o time caiu e foi
 ao centro), `venda` (vendeu no mercado), `leilao` (lance superado), `nivel` (treinador subiu), `evolucao`,
-`boss` (boss derrotado), `caiu` (a conta perdeu a conexão com o jogo por mais de 90 s) e `voltou`. `texto` é sempre
+`boss` (boss derrotado), `pvp` (partida ranqueada, com `venci` e `delta`), `caiu` (a conta perdeu a conexão com o jogo por mais de 90 s) e `voltou`. `texto` é sempre
 pronto para mostrar.
 
 ## Push

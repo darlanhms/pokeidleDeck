@@ -115,8 +115,8 @@ quando vale a pena olhar.
 
 | | |
 |---|---|
-| **Contas** | Onde cada conta está caçando, nível do treinador, ouro, gemas, ouro/h e xp/h, o time com o HP de cada pokémon, os números da sessão (abates, capturas, shinies, mortes), o estoque da recompra e as lives tocando. |
-| **Atividade** | Cada captura com a **nota do pokémon** (a mesma Nota da Calculadora do jogo), time caído, auto-hunt parado sem itens, vendas no mercado, lance superado no leilão e conta que caiu. |
+| **Contas** | Onde cada conta está caçando, nível do treinador, ouro, gemas, ouro/h e xp/h, o time com o HP de cada pokémon, os números da sessão (abates, capturas, shinies, mortes), o estoque da recompra e as lives tocando. Para quem joga o ranqueado: rank, pontos, o placar da sessão e as últimas partidas do **PvP**. |
+| **Atividade** | Cada captura com a **nota do pokémon** (a mesma Nota da Calculadora do jogo), time caído, auto-hunt parado sem itens, vendas no mercado, lance superado no leilão, partidas de PvP e conta que caiu. |
 | **Alertas** | Notificação no celular para o que você escolher: shiny, nota mínima, sem itens, time morreu, venda, leilão e conta caiu. |
 
 Funciona no iPhone e no Android, sem loja e sem instalar nada além de um atalho na tela inicial.

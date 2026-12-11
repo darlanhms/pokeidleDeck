@@ -66,11 +66,12 @@ struct Alerts {
     venda: bool,
     leilao: bool,
     caiu: bool,
+    pvp: bool,
 }
 
 impl Default for Alerts {
     fn default() -> Self {
-        Self { shiny: true, nota_min: Some(3.5), sem_itens: true, morte: false, venda: true, leilao: true, caiu: true }
+        Self { shiny: true, nota_min: Some(3.5), sem_itens: true, morte: false, venda: true, leilao: true, caiu: true, pvp: false }
     }
 }
 
@@ -90,6 +91,7 @@ impl Alerts {
             venda: flag("venda", current.venda),
             leilao: flag("leilao", current.leilao),
             caiu: flag("caiu", current.caiu),
+            pvp: flag("pvp", current.pvp),
         }
     }
 
@@ -105,6 +107,7 @@ impl Alerts {
             Some("venda") => self.venda,
             Some("leilao") => self.leilao,
             Some("caiu") => self.caiu,
+            Some("pvp") => self.pvp,
             _ => false,
         }
     }
@@ -496,6 +499,7 @@ fn account_json(app: &AppHandle, deck: &Deck, a: &crate::config::Account) -> ser
         "gemas": pick("gemas"),
         "local": if connected { pick("local") } else { serde_json::Value::Null },
         "achados": if connected { pick("achados") } else { serde_json::Value::Null },
+        "pvp": pick("pvp"),
         "time": pick("time"),
         "sessao": pick("sessao"),
         "estoque": estoque,
@@ -549,7 +553,7 @@ fn watch_connections(app: &AppHandle) {
 pub fn account_event(app: AppHandle, webview: Webview, event: serde_json::Value) {
     let Some(id) = crate::accounts::id_from_label(webview.label()) else { return };
     let Some(tipo) = event.get("tipo").and_then(|t| t.as_str()) else { return };
-    if !matches!(tipo, "captura" | "semItens" | "morte" | "venda" | "leilao" | "nivel" | "evolucao" | "boss") {
+    if !matches!(tipo, "captura" | "semItens" | "morte" | "venda" | "leilao" | "nivel" | "evolucao" | "boss" | "pvp") {
         return;
     }
     let conta = app.state::<Deck>().accounts().into_iter().find(|a| a.id == id).map(|a| a.name).unwrap_or_default();
@@ -609,6 +613,8 @@ fn push_body(event: &serde_json::Value) -> serde_json::Value {
         "venda" => "Venda no mercado".to_owned(),
         "leilao" => "Lance superado".to_owned(),
         "caiu" => "Conta caiu".to_owned(),
+        "pvp" if event.get("venci").and_then(|v| v.as_bool()).unwrap_or(false) => "PvP: vitória".to_owned(),
+        "pvp" => "PvP: derrota".to_owned(),
         other => other.to_owned(),
     };
     serde_json::json!({ "title": title, "body": format!("{}: {}", get("conta"), get("texto")), "tag": get("id") })
@@ -806,6 +812,9 @@ mod tests {
         assert!(alerts.wants(&serde_json::json!({ "tipo": "semItens" })));
         assert!(!alerts.wants(&serde_json::json!({ "tipo": "morte" })));
         assert!(!alerts.wants(&serde_json::json!({ "tipo": "nivel" })));
+        assert!(!alerts.wants(&serde_json::json!({ "tipo": "pvp", "venci": true })));
+        let pvp = Alerts::from_json(&serde_json::json!({ "pvp": true }), &alerts);
+        assert!(pvp.wants(&serde_json::json!({ "tipo": "pvp", "venci": false })));
         let off = Alerts::from_json(&serde_json::json!({ "shiny": false, "notaMin": null, "semItens": false }), &alerts);
         assert!(!off.wants(&capture(true, Some(9.0))));
         assert!(!off.wants(&serde_json::json!({ "tipo": "semItens" })));
@@ -828,6 +837,6 @@ mod tests {
     #[test]
     fn old_alert_files_still_load() {
         let old: Alerts = serde_json::from_str(r#"{"shiny":false,"notaMin":4.2}"#).unwrap();
-        assert!(!old.shiny && old.nota_min == Some(4.2) && old.sem_itens && old.caiu);
+        assert!(!old.shiny && old.nota_min == Some(4.2) && old.sem_itens && old.caiu && !old.pvp);
     }
 }

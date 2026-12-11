@@ -64,6 +64,66 @@
     return { lugar, desde: Date.now() - (Number(saved.ms) || 0), shinies, drops };
   };
 
+  // PvP: o rank (tier e divisão pelo pvp-rank.mjs do jogo), a fila e as partidas. Cada partida chega no pacote
+  // `pvp` (`partida`, ou `naoVistas` as que rolaram com o jogo fechado); a sessão conta só as desta página.
+  let rank_mod = null;
+  import(game('/shared/pvp-rank.mjs')).then((m) => { rank_mod = m; }).catch(() => { });
+  const pvp = { pontos: null, posicao: null, vitorias: null, derrotas: null, sequencia: null, naFila: null,
+    sessao: { vitorias: 0, derrotas: 0, pontos: 0 }, partidas: [], vistas: new Set() };
+  const pvpMatch = (p, live) => {
+    if (!p || p.id == null || pvp.vistas.has(p.id)) return;
+    pvp.vistas.add(p.id);
+    const delta = Number(p.delta) || 0;
+    const em = Date.parse(p.criadoEm ?? '') || Date.now();
+    const rival = String((typeof p.oponente === 'object' ? p.oponente?.nick : p.oponente) ?? '?');
+    pvp.partidas.unshift({ oponente: rival, venci: !!p.venci, delta, amistoso: !!p.amistoso, em });
+    pvp.partidas.length = Math.min(pvp.partidas.length, 10);
+    if (p.pontos != null) pvp.pontos = Number(p.pontos);
+    if (p.posicao != null) pvp.posicao = Number(p.posicao) || null;
+    if (p.vitorias != null) pvp.vitorias = Number(p.vitorias);
+    if (p.derrotas != null) pvp.derrotas = Number(p.derrotas);
+    if (p.sequencia != null) pvp.sequencia = Number(p.sequencia);
+    if (!live || p.amistoso) return;
+    pvp.sessao[p.venci ? 'vitorias' : 'derrotas'] += 1;
+    pvp.sessao.pontos += delta;
+    const sinal = delta >= 0 ? `+${delta}` : `${delta}`;
+    const mudou = p.promoveu ? ', subiu de divisão' : p.rebaixou ? ', caiu de divisão' : '';
+    emit({ tipo: 'pvp', venci: !!p.venci, delta,
+      texto: `${p.venci ? 'venceu contra' : 'perdeu para'} ${rival} no PvP (${sinal} pontos${mudou})` });
+  };
+  const onPvp = (m) => {
+    if (m.rank) {
+      if (m.rank.pontos != null) pvp.pontos = Number(m.rank.pontos);
+      if (m.rank.vitorias != null) pvp.vitorias = Number(m.rank.vitorias);
+      if (m.rank.derrotas != null) pvp.derrotas = Number(m.rank.derrotas);
+      if (m.rank.sequencia != null) pvp.sequencia = Number(m.rank.sequencia);
+    }
+    if (m.posicao !== undefined) pvp.posicao = Number(m.posicao) || null;
+    if (m.fila) pvp.naFila = !!m.fila.na;
+    for (const p of m.naoVistas ?? []) pvpMatch(p, false);
+    if (m.partida) {
+      pvp.naFila = false;
+      pvpMatch(m.partida, true);
+    }
+  };
+  const pvpSummary = () => {
+    const pontos = pvp.pontos ?? (fields?.pvp?.pontos != null ? Number(fields.pvp.pontos) : null);
+    const autoFila = !!fields?.automation?.pvpAutoFila;
+    // Quem nunca jogou o ranqueado também tem `pvp.pontos` (0, o inicial): só aparece quem joga.
+    const jogou = (pontos ?? 0) > 0 || pvp.partidas.length > 0 || autoFila || !!pvp.naFila
+      || (pvp.vitorias ?? 0) + (pvp.derrotas ?? 0) > 0 || Number(fields?.pvp?.partidas) > 0;
+    if (!jogou) return null;
+    let tier = null;
+    try {
+      const r = pontos == null ? null : rank_mod?.rankComVaga(pontos, pvp.posicao);
+      if (r) tier = { id: r.tierId, divisao: r.divisaoNum || null, progresso: r.progresso ?? null };
+    } catch { }
+    return {
+      pontos, tier, posicao: pvp.posicao, vitorias: pvp.vitorias, derrotas: pvp.derrotas, sequencia: pvp.sequencia,
+      naFila: pvp.naFila, autoFila, sessao: { ...pvp.sessao }, partidas: pvp.partidas.slice(),
+    };
+  };
+
   // A curva de XP do treinador vem do próprio jogo; sem ela o nível aparece sem a barra.
   let xpOfLevel = null;
   import(game('/shared/boost-atrasados.mjs')).then((m) => { xpOfLevel = m.xpTotalDoNivel; }).catch(() => { });
@@ -110,6 +170,7 @@
       gemas: num(fields.orbs),
       local: place(),
       achados: findsSummary(),
+      pvp: pvpSummary(),
       time: team,
       sessao: {
         desde: session.since,
@@ -232,7 +293,7 @@
     }
   };
 
-  const WANTED = /^\{"t":"(welcome|estado|batalha)"/;
+  const WANTED = /^\{"t":"(welcome|estado|batalha|pvp)"/;
   const receive = (data) => {
     if (typeof data !== 'string' || !WANTED.test(data)) return;
     let m;
@@ -247,6 +308,8 @@
       session.since ??= Date.now();
     } else if (m.t === 'estado') {
       merge(m.estado);
+    } else if (m.t === 'pvp') {
+      onPvp(m);
     } else {
       for (const e of m.ev ?? []) onEvent(e);
     }
