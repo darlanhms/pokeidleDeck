@@ -1,4 +1,4 @@
-const CACHE = "pokeidle-companion-v2";
+const CACHE = "pokeidle-companion-v3";
 const SHELL = [
   "/",
   "/app.js",

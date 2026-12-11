@@ -12,7 +12,7 @@ import {
 
 const SALA_RE = /^[A-Za-z0-9_-]{22}$/;
 const MAX_EVENTOS = 80;
-const ALERTAS_BOOL = ["shiny", "semItens", "morte", "venda", "leilao", "caiu"];
+const ALERTAS_BOOL = ["shiny", "semItens", "morte", "venda", "leilao", "caiu", "pvp"];
 const $ = (id) => document.getElementById(id);
 
 const fmtInt = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -457,6 +457,7 @@ const ICONES = {
   boss: "🏆",
   caiu: "🔌",
   voltou: "✅",
+  pvp: "⚔️",
 };
 const CHEVRON =
   '<svg class="chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
@@ -694,8 +695,78 @@ function faixaAchados(a) {
   return f;
 }
 
+const TIERS = {
+  bronze: "Bronze", prata: "Prata", ouro: "Ouro", platina: "Platina", diamante: "Diamante",
+  mestre: "Mestre", graomestre: "Grão-Mestre", challenger: "Challenger",
+};
+
+function textoRank(p) {
+  if (!p.tier) return null;
+  return [TIERS[p.tier.id] ?? p.tier.id, p.tier.divisao].filter(Boolean).join(" ");
+}
+
+const sinal = (n) => (n > 0 ? `+${fmtInt.format(n)}` : n < 0 ? `−${fmtInt.format(-n)}` : "0");
+
+/** PvP no cartão fechado, como um placar: rank à esquerda, sessão à direita. */
+function faixaPvp(p) {
+  if (!p) return null;
+  const s = p.sessao ?? { vitorias: 0, derrotas: 0, pontos: 0 };
+  const jogou = s.vitorias + s.derrotas > 0;
+  const f = el("div", "pvp-faixa");
+  f.append(el("span", "pvp-ic", "⚔️"));
+
+  const esq = el("div", "pvp-col");
+  esq.append(el("b", "pvp-rank", textoRank(p) ?? "PvP"));
+  const fila = p.naFila ? "na fila" : p.autoFila ? "auto-fila" : null;
+  esq.append(el("span", "pvp-sub", [ehNum(p.pontos) ? `${fmtInt.format(p.pontos)} pts` : null, fila].filter(Boolean).join(" · ")));
+  f.append(esq);
+
+  const dir = el("div", "pvp-col pvp-placar");
+  if (jogou) {
+    const placar = el("b", "pvp-score num");
+    placar.append(el("span", "v", String(s.vitorias)), el("span", "sep", "–"), el("span", "d", String(s.derrotas)));
+    dir.append(placar, el("span", `pvp-sub num ${s.pontos > 0 ? "v" : s.pontos < 0 ? "d" : ""}`, `${sinal(s.pontos)} pts`));
+  } else {
+    dir.append(el("b", "pvp-score vazio", "—"), el("span", "pvp-sub", "sem partidas"));
+  }
+  f.append(dir);
+  return f;
+}
+
+function blocoPvp(p) {
+  const b = bloco("PvP", el("small", null, p.autoFila ? "auto-fila ligado" : "auto-fila desligado"));
+  const s = p.sessao ?? { vitorias: 0, derrotas: 0, pontos: 0 };
+  const g = el("div", "grade");
+  const total = ehNum(p.vitorias) && ehNum(p.derrotas) ? p.vitorias + p.derrotas : null;
+  g.append(
+    celula("Rank", textoRank(p) ?? "—"),
+    celula("Pontos", fmtNum(p.pontos)),
+    celula("Posição", ehNum(p.posicao) ? `${fmtInt.format(p.posicao)}º` : "—"),
+    celula("Sessão", `${s.vitorias}V ${s.derrotas}D`, s.vitorias + s.derrotas ? (s.vitorias >= s.derrotas ? "bom" : "ruim") : null),
+    celula("Saldo", sinal(s.pontos), s.pontos > 0 ? "bom" : s.pontos < 0 ? "ruim" : null),
+    celula("Total V/D", total == null ? "—" : `${fmtInt.format(p.vitorias)}/${fmtInt.format(p.derrotas)}`),
+  );
+  b.append(g);
+  if (p.partidas?.length) {
+    const ul = el("ul", "pvp-partidas");
+    for (const x of p.partidas) {
+      const li = el("li", x.venci ? "v" : "d");
+      const rival = typeof x.oponente === "object" ? x.oponente?.nick ?? "?" : x.oponente;
+      li.append(el("span", "pvp-res", x.venci ? "V" : "D"), el("span", "pvp-op", rival + (x.amistoso ? " · amistoso" : "")));
+      const dir = el("span", "pvp-dir");
+      dir.append(el("b", "num", sinal(x.delta)), " ", tempo(x.em));
+      li.append(dir);
+      ul.append(li);
+    }
+    b.append(ul);
+  }
+  return b;
+}
+
 function detalheConta(c) {
   const d = el("div", "conta-detalhe");
+
+  if (c.pvp) d.append(blocoPvp(c.pvp));
 
   const a = c.achados;
   if (a && (a.shinies || a.drops?.length)) {
@@ -813,6 +884,8 @@ function cardConta(c) {
   if (!sit.problema) {
     const f = faixaAchados(c.achados);
     if (f) cab.append(f);
+    const p = faixaPvp(c.pvp);
+    if (p) cab.append(p);
   }
   if (sit.aviso) cab.append(el("div", `alerta-conta ${sit.avisoCls}`, sit.aviso));
 
@@ -840,13 +913,14 @@ function renderContas() {
 function passaFiltro(ev) {
   if (st.filtro === "capturas") return ev.tipo === "captura";
   if (st.filtro === "avisos") return AVISOS.has(ev.tipo);
+  if (st.filtro === "pvp") return ev.tipo === "pvp";
   return true;
 }
 
 function itemEvento(ev) {
   const captura = ev.tipo === "captura";
   const li = el("li", `ev${captura && ev.shiny ? " shiny" : ""}`);
-  const icCls = AVISOS.has(ev.tipo) ? " aviso-ic" : BONS.has(ev.tipo) ? " bom-ic" : "";
+  const icCls = AVISOS.has(ev.tipo) || (ev.tipo === "pvp" && !ev.venci) ? " aviso-ic" : BONS.has(ev.tipo) || (ev.tipo === "pvp" && ev.venci) ? " bom-ic" : "";
   li.append(el("div", `ev-ic${icCls}`, captura && ev.shiny ? "✨" : ICONES[ev.tipo] || "•"));
 
   const meio = el("div", "ev-meio");
