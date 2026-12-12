@@ -16,6 +16,7 @@ mod layout;
 mod live_check;
 mod lives;
 mod lives_config;
+mod mcp_bridge;
 mod memory;
 mod hunt;
 mod rotom;
@@ -115,6 +116,7 @@ pub fn run() {
             log_to_file(handle);
             hunt::load(handle);
             rotom::load(handle);
+            mcp_bridge::start(handle);
             if std::env::var_os("DECK_SELFTEST").is_none() {
                 companion::load(handle);
             }
