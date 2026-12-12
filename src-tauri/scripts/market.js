@@ -27,8 +27,11 @@
     return copy;
   };
 
-  const receive = (data) => {
-    if (!waiting || typeof data !== 'string' || !data.startsWith('{"t":"market"')) return;
+  const receive = (ws, data) => {
+    if (typeof data !== 'string') return;
+    // The game socket is the one that receives the welcome; the page may open other same-host sockets.
+    if (data.startsWith('{"t":"welcome"')) socket = ws;
+    if (!waiting || !data.startsWith('{"t":"market"')) return;
     let message;
     try {
       message = JSON.parse(data);
@@ -37,8 +40,12 @@
     }
     const tab = String(message.aba ?? '');
     if (NOT_A_LISTING.has(tab) || tab.startsWith('historico')) return;
-    const listings = message.anuncios ?? message.linhas ?? message.itens;
-    if (!Array.isArray(listings)) return;
+    // Depending on the filters the game answers in `anuncios`, `linhas` or `itens`, sometimes with an empty one first.
+    const lists = [message.anuncios, message.linhas, message.itens].filter(Array.isArray);
+    if (!lists.length) return;
+    const listings = lists.find((list) => list.length) ?? lists[0];
+    // Only the answer to our own request: the Market screen may be asking for a different page or order.
+    if (message.ordem !== waiting.order || Number(message.pagina ?? 0) !== waiting.page) return;
     const { resolve } = waiting;
     waiting = null;
     const { anuncios, linhas, itens, ...rest } = message;
@@ -49,8 +56,11 @@
     if (!socket || socket.readyState !== 1) throw new Error('the game is not connected in this account');
     const wait = lastSentAt + MIN_INTERVAL_MS - Date.now();
     if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    const order = filter.ordem ?? 'baratos';
+    // The game counts pages from 0.
+    const page = Number(filter.pagina) > 0 ? Number(filter.pagina) : 0;
     const answer = new Promise((resolve, reject) => {
-      waiting = { resolve };
+      waiting = { resolve, order, page };
       setTimeout(() => {
         if (waiting && waiting.resolve === resolve) {
           waiting = null;
@@ -65,7 +75,7 @@
         tipo: filter.tipo === 'item' ? 'item' : 'pokemon',
         moeda: filter.moeda ?? '',
         busca: String(filter.busca ?? '').slice(0, 40),
-        ordem: filter.ordem ?? 'baratos',
+        ordem: order,
         criterios: [],
         elementos: Array.isArray(filter.elementos) ? filter.elementos : [],
         tiposUnidos: true,
@@ -78,7 +88,7 @@
         soTmAoe: false,
         semOutland: false,
         ...Object.fromEntries(RANGE_FIELDS.map((field) => [field, filter[field] ?? ''])),
-        pagina: Number(filter.pagina) > 0 ? Number(filter.pagina) : 1,
+        pagina: page,
         especieId: 0,
       }),
     );
@@ -103,8 +113,8 @@
       const ws = Reflect.construct(target, args, newTarget);
       try {
         if (new URL(String(args[0]), location.href).host === location.host) {
-          socket = ws;
-          ws.addEventListener('message', (event) => receive(event.data));
+          socket ??= ws;
+          ws.addEventListener('message', (event) => receive(ws, event.data));
         }
       } catch { }
       return ws;

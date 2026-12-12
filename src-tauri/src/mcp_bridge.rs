@@ -191,7 +191,7 @@ fn market_filter(query: &str) -> Result<serde_json::Value, String> {
         "NORMAL", "FIRE", "WATER", "GRASS", "ELECTRIC", "ICE", "FIGHTING", "POISON", "GROUND", "FLYING", "PSYCHIC",
         "BUG", "ROCK", "GHOST", "DRAGON", "DARK", "STEEL", "FAIRY",
     ];
-    let mut filter = serde_json::json!({ "tipo": "pokemon", "ordem": "baratos", "moeda": "", "busca": "", "elementos": [], "pagina": 1, "soShiny": false });
+    let mut filter = serde_json::json!({ "tipo": "pokemon", "ordem": "baratos", "moeda": "", "busca": "", "elementos": [], "pagina": 0, "soShiny": false });
     for (key, value) in tauri::Url::parse(&format!("http://bridge/?{query}")).map_err(|e| e.to_string())?.query_pairs() {
         let value = value.into_owned();
         match key.as_ref() {
@@ -203,7 +203,8 @@ fn market_filter(query: &str) -> Result<serde_json::Value, String> {
                 filter["busca"] = value.into()
             }
             "page" => match value.parse::<u32>() {
-                Ok(page) if (1..=50).contains(&page) => filter["pagina"] = page.into(),
+                // `page` starts at 1 for callers; the game counts from 0.
+                Ok(page) if (1..=50).contains(&page) => filter["pagina"] = (page - 1).into(),
                 _ => return Err(format!("invalid page: {value}")),
             },
             "shiny" if value == "true" || value == "false" => filter["soShiny"] = (value == "true").into(),
@@ -297,7 +298,8 @@ mod tests {
         assert_eq!(filter["precoMax"], "50000000");
         assert_eq!(filter["elementos"], serde_json::json!(["DRAGON"]));
         assert_eq!(filter["busca"], "Mega Dragonite");
-        assert_eq!(filter["pagina"], 2);
+        assert_eq!(filter["pagina"], 1);
+        assert_eq!(market_filter("").unwrap()["pagina"], 0);
         for bad in ["kind=buy", "order=x", "currency=usd", "type=LAVA", "search=a\"b", "page=0", "page=99", "shiny=1", "t=market.comprar", "minLevel=1.5", "maxPrice=-1", "minGrade=1e9", "minGrade="] {
             assert!(market_filter(bad).is_err(), "{bad} must be refused");
         }
