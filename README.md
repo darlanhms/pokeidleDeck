@@ -150,8 +150,8 @@ nota acima de 3,8 à venda em ouro?" e receber os anúncios de verdade, com pre�
 
 ### Como ligar
 
-1. Baixe a extensão [`pokeidle-mcp.mcpb`](https://github.com/darlanhms/pokeidle-mcp/releases/latest/download/pokeidle-mcp.mcpb)
-   e abra o arquivo (dois cliques) para instalar no Claude Desktop.
+1. Baixe o plugin [`pokeidle-mcp-plugin.zip`](https://github.com/darlanhms/pokeidle-mcp/releases/latest/download/pokeidle-mcp-plugin.zip).
+   No Claude Desktop, abra **Configurações → Plugins → Enviar um plugin**, escolha o arquivo e confirme.
 2. Reabra o deck e entre no jogo.
 3. Pergunte ao Claude sobre o mercado ou sobre o jogo.
 
