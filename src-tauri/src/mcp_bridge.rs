@@ -15,6 +15,7 @@ use tokio::net::{TcpListener, TcpStream};
 
 const CONFIG_FILE: &str = "mcp-bridge.json";
 const SERVER_DATA_JS: &str = include_str!("../scripts/server-data.js");
+const MARKET_JS: &str = include_str!("../scripts/market.js");
 const MAX_HEAD_BYTES: usize = 8 * 1024;
 
 #[derive(Deserialize)]
@@ -45,7 +46,7 @@ fn read_config(app: &AppHandle) -> Option<BridgeConfig> {
 /// Page scripts for the game accounts: only injected when the bridge is enabled.
 pub fn scripts(app: &AppHandle) -> Vec<String> {
     if config_path(app).exists() {
-        vec![SERVER_DATA_JS.to_owned()]
+        vec![SERVER_DATA_JS.to_owned(), MARKET_JS.to_owned()]
     } else {
         Vec::new()
     }
@@ -157,10 +158,87 @@ async fn route(app: &AppHandle, request: &Request, token: &str, port: u16) -> (u
     if let Some(refused) = refusal(request, token, port) {
         return refused;
     }
-    match request.path.as_str() {
+    let (path, query) = request.path.split_once('?').unwrap_or((request.path.as_str(), ""));
+    match path {
         "/server-data" => server_data(app).await,
+        "/market" => match market_filter(query) {
+            Ok(filter) => market(app, &filter).await,
+            Err(message) => (400, error(&message)),
+        },
         _ => (404, error("not found")),
     }
+}
+
+/// The Market filter, built only from known values: nothing from the query reaches the page unchecked.
+fn market_filter(query: &str) -> Result<serde_json::Value, String> {
+    const KINDS: [&str; 2] = ["pokemon", "item"];
+    const ORDERS: [&str; 3] = ["baratos", "caros", "recentes"];
+    // Query name, game field, and whether decimals are allowed.
+    const RANGES: [(&str, &str, bool); 10] = [
+        ("minLevel", "nivelMin", false),
+        ("maxLevel", "nivelMax", false),
+        ("minPotential", "potenciaMin", false),
+        ("maxPotential", "potenciaMax", false),
+        ("minGrade", "notaMin", true),
+        ("maxGrade", "notaMax", true),
+        ("minBst", "bstMin", false),
+        ("maxBst", "bstMax", false),
+        ("minPrice", "precoMin", false),
+        ("maxPrice", "precoMax", false),
+    ];
+    const CURRENCIES: [&str; 3] = ["", "gold", "orb"];
+    const TYPES: [&str; 18] = [
+        "NORMAL", "FIRE", "WATER", "GRASS", "ELECTRIC", "ICE", "FIGHTING", "POISON", "GROUND", "FLYING", "PSYCHIC",
+        "BUG", "ROCK", "GHOST", "DRAGON", "DARK", "STEEL", "FAIRY",
+    ];
+    let mut filter = serde_json::json!({ "tipo": "pokemon", "ordem": "baratos", "moeda": "", "busca": "", "elementos": [], "pagina": 1, "soShiny": false });
+    for (key, value) in tauri::Url::parse(&format!("http://bridge/?{query}")).map_err(|e| e.to_string())?.query_pairs() {
+        let value = value.into_owned();
+        match key.as_ref() {
+            "kind" if KINDS.contains(&value.as_str()) => filter["tipo"] = value.into(),
+            "order" if ORDERS.contains(&value.as_str()) => filter["ordem"] = value.into(),
+            "currency" if CURRENCIES.contains(&value.as_str()) => filter["moeda"] = value.into(),
+            "type" if TYPES.contains(&value.as_str()) => filter["elementos"] = serde_json::json!([value]),
+            "search" if value.chars().count() <= 40 && value.chars().all(|c| c.is_alphanumeric() || " -.'".contains(c)) => {
+                filter["busca"] = value.into()
+            }
+            "page" => match value.parse::<u32>() {
+                Ok(page) if (1..=50).contains(&page) => filter["pagina"] = page.into(),
+                _ => return Err(format!("invalid page: {value}")),
+            },
+            "shiny" if value == "true" || value == "false" => filter["soShiny"] = (value == "true").into(),
+            name if RANGES.iter().any(|(query, _, _)| *query == name) => {
+                let (_, field, decimal) = RANGES.iter().find(|(query, _, _)| *query == name).unwrap();
+                let valid = !value.is_empty()
+                    && value.len() <= 15
+                    && value.chars().all(|c| c.is_ascii_digit() || (*decimal && c == '.'))
+                    && value.parse::<f64>().is_ok();
+                if !valid {
+                    return Err(format!("invalid {name}: {value}"));
+                }
+                filter[*field] = value.into();
+            }
+            _ => return Err(format!("invalid parameter: {key}={value}")),
+        }
+    }
+    Ok(filter)
+}
+
+/// One page of the Market, read through the first open account whose game is connected.
+async fn market(app: &AppHandle, filter: &serde_json::Value) -> (u16, String) {
+    let script = format!("return window.__deckMarket ? await window.__deckMarket.list({filter}) : null;");
+    let mut last_error = String::from("no open account");
+    for (label, webview) in app.webviews() {
+        if crate::accounts::id_from_label(&label).is_none() {
+            continue;
+        }
+        match crate::webkit::call_async(&webview, &script, Duration::from_secs(20)).await {
+            Ok(json) if json != "null" => return (200, json),
+            Ok(_) => {}
+            Err(e) => last_error = e,
+        }
+    }
+    (503, error(&format!("could not read the Market: {last_error}")))
 }
 
 /// The game rules from the first open account that has received them.
@@ -210,6 +288,28 @@ mod tests {
         assert_eq!(status("GET / HTTP/1.1\r\nHost: 127.0.0.1:47615\r\nAuthorization: Bearer wrong\r\n\r\n"), Some(401));
         assert_eq!(status("GET / HTTP/1.1\r\nHost: 127.0.0.1:47615\r\n\r\n"), Some(401));
         assert_eq!(status(&format!("POST /server-data HTTP/1.1\r\n{ok}\r\n\r\n")), Some(405));
+    }
+
+    #[test]
+    fn market_filter_only_takes_known_values() {
+        let filter = market_filter("kind=pokemon&order=baratos&currency=gold&type=DRAGON&search=Mega Dragonite&page=2&shiny=true&minGrade=3.5&maxPrice=50000000").unwrap();
+        assert_eq!(filter["notaMin"], "3.5");
+        assert_eq!(filter["precoMax"], "50000000");
+        assert_eq!(filter["elementos"], serde_json::json!(["DRAGON"]));
+        assert_eq!(filter["busca"], "Mega Dragonite");
+        assert_eq!(filter["pagina"], 2);
+        for bad in ["kind=buy", "order=x", "currency=usd", "type=LAVA", "search=a\"b", "page=0", "page=99", "shiny=1", "t=market.comprar", "minLevel=1.5", "maxPrice=-1", "minGrade=1e9", "minGrade="] {
+            assert!(market_filter(bad).is_err(), "{bad} must be refused");
+        }
+    }
+
+    #[test]
+    fn market_script_only_sends_the_listing_request() {
+        let sent: Vec<&str> = MARKET_JS.match_indices("t: '").map(|(i, _)| &MARKET_JS[i..i + 20]).collect();
+        assert_eq!(sent, ["t: 'market.listar',\n"]);
+        for write in ["market.comprar", "market.criar", "market.cancelar", "shop.buy"] {
+            assert!(!MARKET_JS.contains(write), "{write} must not appear");
+        }
     }
 
     #[test]
