@@ -13,7 +13,7 @@ Multiplataforma: macOS e Windows.
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-2a2e37?logo=windows)
 [![Licença MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-2a2e37)](LICENSE)
 
-[macOS](#instalar-no-macos) · [Windows](#instalar-no-windows) · [O que faz](#o-que-ele-faz) · [Extensões](#extensões) · [Companion](#companion-no-celular) · [Primeiros passos](#primeiros-passos) · [Sempre gratuito](#sempre-gratuito)
+[macOS](#instalar-no-macos) · [Windows](#instalar-no-windows) · [O que faz](#o-que-ele-faz) · [Extensões](#extensões) · [Companion](#companion-no-celular) · [Assistente de IA](#assistente-de-ia-pokeidle-mcp) · [Primeiros passos](#primeiros-passos) · [Sempre gratuito](#sempre-gratuito)
 
 </div>
 
@@ -137,6 +137,47 @@ sem nenhum dado.
 O deck e o celular conversam por um relay que só repassa mensagens cifradas de ponta a ponta: o servidor não guarda
 nada e não consegue ler o que passa. As notificações saem do próprio deck, também cifradas. Com o deck fechado, o
 celular não recebe nada.
+
+## Assistente de IA (pokeidle-mcp)
+
+O [pokeidle-mcp](https://github.com/darlanhms/pokeidle-mcp) deixa o Claude (e outros assistentes de IA) consultar os
+dados do PokeIdle para te ajudar a decidir: montar um time de PvP, saber se um pokémon é bom para hunt, entender uma
+mecânica. Ele lê a wiki, as fichas das espécies (tipos, stats, golpes, alcance e passiva no PvP) e a tabela de tipos
+direto do código público do jogo, então acompanha cada atualização.
+
+**Com o deck aberto, ele também enxerga o Mercado ao vivo.** Dá para perguntar, por exemplo, "tem algum dragão P4 com
+nota acima de 3,8 à venda em ouro?" e receber os anúncios de verdade, com preço, nota, IVs e alcance no PvP.
+
+### Como ligar
+
+1. Baixe a extensão [`pokeidle-mcp.mcpb`](https://github.com/darlanhms/pokeidle-mcp/releases/latest/download/pokeidle-mcp.mcpb)
+   e abra o arquivo (dois cliques) para instalar no Claude Desktop.
+2. Reabra o deck e entre no jogo.
+3. Pergunte ao Claude sobre o mercado ou sobre o jogo.
+
+A extensão liga a ponte do deck sozinha (opção "Connect to the PokeIdle Deck", que vem marcada nas configurações dela).
+No deck não existe botão para isso: para quem não instalou a extensão, nada muda.
+
+Sem o deck, a extensão continua respondendo sobre a wiki e as espécies. Também dá para usar sem instalar nada, pela
+URL pública que está no [README do pokeidle-mcp](https://github.com/darlanhms/pokeidle-mcp#usar-sem-instalar-nada)
+(claude.ai, ChatGPT), mas aí sem o Mercado.
+
+### O que a ponte faz e não faz
+
+A ponte só existe se o arquivo `mcp-bridge.json` estiver na pasta de dados do deck. Com ele:
+
+- O deck escuta **só no próprio computador** (`127.0.0.1`), e só responde a quem tem o token do arquivo. Pedidos
+  vindos de páginas da web são recusados.
+- **Mercado:** pela conta aberta, o deck manda só o pedido de listagem, o mesmo que a tela do Mercado manda, no máximo
+  um a cada 5 segundos, como o jogo. **Comprar, vender e cancelar não existem na ponte.** Quem vendeu ou capturou
+  cada pokémon é removido da resposta.
+- **Regras do jogo:** entrega a tabela de tipos, as hunts e as constantes que o servidor manda ao entrar. Nick, ouro,
+  itens, equipe e chat ficam de fora.
+- Nada sai do computador: o pokeidle-mcp roda na sua máquina e só fala com o deck e com o `pokeidle.io`.
+
+Para desligar, desmarque a opção na extensão (ou desinstale a extensão) e apague o arquivo `mcp-bridge.json` da pasta
+de dados do deck: `~/Library/Application Support/com.darlanhermes.pokeidle-deck` no macOS,
+`%APPDATA%\com.darlanhermes.pokeidle-deck` no Windows. Ao reabrir, o deck volta a não abrir nenhuma porta.
 
 ## Instalar no macOS
 
