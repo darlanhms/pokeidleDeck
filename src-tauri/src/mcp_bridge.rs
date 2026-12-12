@@ -307,8 +307,11 @@ mod tests {
 
     #[test]
     fn market_script_only_sends_the_listing_request() {
-        let sent: Vec<&str> = MARKET_JS.match_indices("t: '").map(|(i, _)| &MARKET_JS[i..i + 20]).collect();
-        assert_eq!(sent, ["t: 'market.listar',\n"]);
+        let sent: Vec<&str> = MARKET_JS
+            .match_indices("t: '")
+            .map(|(i, _)| MARKET_JS[i + 4..].split('\'').next().unwrap_or_default())
+            .collect();
+        assert_eq!(sent, ["market.listar"]);
         for write in ["market.comprar", "market.criar", "market.cancelar", "shop.buy"] {
             assert!(!MARKET_JS.contains(write), "{write} must not appear");
         }
