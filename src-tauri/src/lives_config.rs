@@ -73,12 +73,14 @@ pub fn lives_config_get(app: AppHandle) -> LivesForm {
     })
 }
 
-/// Salvar recomeça as lives abertas com os canais novos (e volta a resgatar numa conta que parou).
+/// Salvar põe os canais e as vagas novas nas lives abertas (e volta a resgatar numa conta que parou).
 #[tauri::command]
 pub fn lives_config_set(app: AppHandle, window: tauri::WebviewWindow, form: LivesForm) {
-    app.state::<Deck>().update(|c| {
-        c.lives.twitch_channels = parse_channels(&form.twitch);
-        c.lives.kick_channels = parse_channels(&form.kick);
+    let channels_changed = app.state::<Deck>().update(|c| {
+        let (twitch, kick) = (parse_channels(&form.twitch), parse_channels(&form.kick));
+        let channels_changed = c.lives.twitch_channels != twitch || c.lives.kick_channels != kick;
+        c.lives.twitch_channels = twitch;
+        c.lives.kick_channels = kick;
         c.lives.twitch_slots = form.twitch_slots.min(MAX_LIVE_SLOTS);
         c.lives.kick_slots = form.kick_slots.min(MAX_LIVE_SLOTS);
         c.lives.claim_chest = form.claim_chest;
@@ -88,7 +90,8 @@ pub fn lives_config_set(app: AppHandle, window: tauri::WebviewWindow, form: Live
                 account.lives.redeem_kick = choice.redeem_kick;
             }
         }
+        channels_changed
     });
     let _ = window.close();
-    crate::deck::later(&app, lives::restart);
+    crate::deck::later(&app, move |app| lives::restart(app, channels_changed));
 }

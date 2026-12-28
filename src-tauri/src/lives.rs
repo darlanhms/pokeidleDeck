@@ -383,9 +383,7 @@ pub fn reveal(app: &AppHandle, id: Uuid, order: usize) {
         let mut windows = lives.windows.lock().unwrap();
         let Some(state) = windows.get_mut(&id) else { return };
         state.revealed = true;
-        if state.slots.get(state.selected).is_none_or(|s| s.url.is_none()) {
-            state.selected = state.slots.iter().position(|s| s.url.is_some()).unwrap_or(0);
-        }
+        select_open_tab(state);
     }
     if let (Some(window), Some(main)) = (app.get_window(&window_label(id)), deck::main_window(app)) {
         #[cfg(target_os = "macos")]
@@ -401,6 +399,13 @@ pub fn reveal(app: &AppHandle, id: Uuid, order: usize) {
         let _ = window.set_focus();
     }
     layout(app, id);
+}
+
+/// A aba escolhida ficou vazia: passa para a primeira com página.
+fn select_open_tab(state: &mut LiveWindow) {
+    if state.slots.get(state.selected).is_none_or(|s| s.url.is_none()) {
+        state.selected = state.slots.iter().position(|s| s.url.is_some()).unwrap_or(0);
+    }
 }
 
 pub fn reveal_all(app: &AppHandle) {
@@ -476,6 +481,7 @@ fn apply(app: &AppHandle, id: Uuid) {
             }
         }
     }
+    select_open_tab(state);
     drop(windows);
     load(app, pages);
     layout(app, id);
@@ -493,32 +499,79 @@ pub fn official_changed(app: &AppHandle) {
         drop(live);
         lives.answered.lock().unwrap().insert(site);
     }
-    let handle = app.clone();
-    let _ = app.run_on_main_thread(move || {
-        let app = &handle;
-        let wanted = [official::slots(app, Site::Twitch), official::slots(app, Site::Kick)];
-        let stale = app.state::<Lives>().windows.lock().unwrap().values().any(|w| {
-            [Site::Twitch, Site::Kick]
-                .iter()
-                .zip(wanted)
-                .any(|(site, n)| w.slots.iter().filter(|s| s.site == Some(*site)).count() != n)
-        });
-        if stale {
-            let ids: Vec<Uuid> = app.state::<Lives>().windows.lock().unwrap().keys().copied().collect();
-            for id in ids {
-                close(app, id);
-            }
-        }
-        let ids = app.state::<Deck>().read(|c| {
-            let wanted = c.lives_accounts();
-            c.accounts.iter().filter(|a| wanted.contains(&a.id) && !a.off).map(|a| a.id).collect::<Vec<_>>()
-        });
-        for id in ids {
-            open(app, id);
-        }
-        apply_all(app);
-        crate::central::emit(app);
+    let _ = app.run_on_main_thread({
+        let app = app.clone();
+        move || sync_windows(&app)
     });
+}
+
+/// A janela tem as vagas criadas junto com ela: com outro número de vagas num site, só reabrindo.
+fn slots_changed(slots: &[Slot], wanted: [usize; 2]) -> bool {
+    [Site::Twitch, Site::Kick]
+        .iter()
+        .zip(wanted)
+        .any(|(site, n)| slots.iter().filter(|s| s.site == Some(*site)).count() != n)
+}
+
+/// As contas ligadas que devem ter lives.
+fn wanted_accounts(app: &AppHandle) -> Vec<Uuid> {
+    app.state::<Deck>().read(|c| {
+        let ids = c.lives_accounts();
+        c.accounts.iter().filter(|a| ids.contains(&a.id) && !a.off).map(|a| a.id).collect()
+    })
+}
+
+/// As janelas a fechar: a conta não tem mais lives, ou o número de vagas mudou.
+fn stale_windows(app: &AppHandle) -> Vec<Uuid> {
+    let accounts = wanted_accounts(app);
+    let wanted = [official::slots(app, Site::Twitch), official::slots(app, Site::Kick)];
+    let lives = app.state::<Lives>();
+    let windows = lives.windows.lock().unwrap();
+    windows
+        .iter()
+        .filter(|(id, w)| !accounts.contains(id) || slots_changed(&w.slots, wanted))
+        .map(|(id, _)| *id)
+        .collect()
+}
+
+/// Deixa as janelas como a config e a lista do jogo pedem: fecha as que sobram, reabre as que mudaram de número de
+/// vagas, abre as que faltam e, nas outras, só troca os canais que mudaram.
+fn sync_windows(app: &AppHandle) {
+    let stale = stale_windows(app);
+    for id in &stale {
+        close(app, *id);
+    }
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        wait_closed(&app, &stale).await;
+        deck::create_pages(&app, |app| {
+            for id in wanted_accounts(app) {
+                open(app, id);
+            }
+            deck::later(app, |app| {
+                // As vagas mudaram, ou as lives saíram de uma conta, enquanto as janelas abriam.
+                if !stale_windows(app).is_empty() {
+                    return sync_windows(app);
+                }
+                apply_all(app);
+                crate::central::emit(app);
+            });
+        });
+    });
+}
+
+/// `Window::destroy` só pede: o nome da janela fica preso até o evento `Destroyed`, e criar outra com o mesmo nome
+/// antes disso falha. Espera fora da main thread, que é quem trata o evento.
+async fn wait_closed(app: &AppHandle, ids: &[Uuid]) {
+    let start = Instant::now();
+    let mut warned = false;
+    while ids.iter().any(|id| app.get_window(&window_label(*id)).is_some()) {
+        if !warned && start.elapsed() >= Duration::from_secs(10) {
+            warned = true;
+            eprintln!("[lives] a janela antiga ainda não fechou; a nova espera por ela");
+        }
+        tokio::time::sleep(Duration::from_millis(if warned { 1000 } else { 20 })).await;
+    }
 }
 
 pub fn apply_all(app: &AppHandle) {
@@ -1028,20 +1081,22 @@ pub fn toggle_account(app: &AppHandle, id: Uuid) {
     deck::refresh_later(app);
 }
 
-/// A config das lives mudou: as janelas reabrem com os canais e as vagas novas.
-pub fn restart(app: &AppHandle) {
+/// A config das lives mudou: os canais novos entram na próxima conferência (em segundos), e só reabre a janela que
+/// mudou de número de vagas. A live que continua na mesma vaga não para.
+pub fn restart(app: &AppHandle, channels_changed: bool) {
     crate::points::restart(app);
     let lives = app.state::<Lives>();
-    lives.live.lock().unwrap().clear();
+    // Até conferir, as vagas ficam como estão: um canal novo sem resposta contaria como no ar.
     lives.answered.lock().unwrap().clear();
-    let ids = app.state::<Deck>().read(|c| c.lives_accounts());
-    let open_now: Vec<Uuid> = lives.windows.lock().unwrap().keys().copied().collect();
-    for id in open_now {
-        close(app, id);
+    lives.check_now.store(true, Ordering::Relaxed);
+    if channels_changed {
+        // As páginas do modo "Pontos" são dos canais de antes.
+        let points: Vec<Uuid> = lives.windows.lock().unwrap().iter().filter(|(_, w)| w.points).map(|(id, _)| *id).collect();
+        for id in points {
+            set_points(app, id, false);
+        }
     }
-    for id in ids {
-        open(app, id);
-    }
+    sync_windows(app);
 }
 
 // ---------- O que o deck mostra ----------
@@ -1262,5 +1317,37 @@ pub fn lives_ui_select(app: AppHandle, webview: tauri::Webview, index: usize) {
 pub fn lives_ui_park(app: AppHandle, webview: tauri::Webview) {
     if let Some(id) = account_of_window(webview.label()) {
         park(&app, id);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn slot(site: Option<Site>) -> Slot {
+        Slot {
+            label: String::new(),
+            site,
+            login: None,
+            channel: None,
+            url: None,
+            loaded: false,
+            video_time: None,
+            stalls: 0,
+            retries: 0,
+            reloads: 0,
+            playing: None,
+            why: None,
+        }
+    }
+
+    #[test]
+    fn window_reopens_only_when_a_site_changes_its_slot_count() {
+        // A página de entrar (sem site) não conta como vaga.
+        let slots = [slot(None), slot(Some(Site::Twitch)), slot(None), slot(Some(Site::Kick)), slot(Some(Site::Kick))];
+        assert!(!slots_changed(&slots, [1, 2]));
+        assert!(slots_changed(&slots, [1, 1]));
+        assert!(slots_changed(&slots, [2, 1]));
+        assert!(slots_changed(&slots, [0, 2]));
     }
 }
