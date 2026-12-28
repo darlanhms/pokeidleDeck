@@ -147,9 +147,14 @@ pub fn data_dir(app: &AppHandle) -> PathBuf {
 
 /// Roda `f` na main thread depois que o comando atual voltar. No Windows, criar janela ou webview dentro
 /// de um comando síncrono trava o app (o WebView2 espera a main thread, que está presa no comando).
+/// O pedido sai de outra thread porque, chamado da própria main thread, o `run_on_main_thread` roda `f` na
+/// hora, ainda dentro do comando; de fora, ele entra na fila do event loop.
 pub fn later(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) {
     let handle = app.clone();
-    let _ = app.run_on_main_thread(move || f(&handle));
+    tauri::async_runtime::spawn(async move {
+        let app = handle.clone();
+        let _ = handle.run_on_main_thread(move || f(&app));
+    });
 }
 
 /// Cria janela fora da main thread: o Tauri passa a criação para ela e espera, sem a criação acontecer
