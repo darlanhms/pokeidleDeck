@@ -9,7 +9,7 @@ use serde::Serialize;
 use std::{
     collections::HashMap,
     path::PathBuf,
-    sync::Mutex,
+    sync::{mpsc, Mutex, OnceLock},
     time::{SystemTime, UNIX_EPOCH},
 };
 use tauri::{
@@ -148,13 +148,20 @@ pub fn data_dir(app: &AppHandle) -> PathBuf {
 /// Roda `f` na main thread depois que o comando atual voltar. No Windows, criar janela ou webview dentro
 /// de um comando síncrono trava o app (o WebView2 espera a main thread, que está presa no comando).
 /// O pedido sai de outra thread porque, chamado da própria main thread, o `run_on_main_thread` roda `f` na
-/// hora, ainda dentro do comando; de fora, ele entra na fila do event loop.
+/// hora, ainda dentro do comando; de fora, ele entra na fila do event loop. Uma thread só, para manter a ordem.
 pub fn later(app: &AppHandle, f: impl FnOnce(&AppHandle) + Send + 'static) {
+    type Task = Box<dyn FnOnce() + Send>;
+    static QUEUE: OnceLock<mpsc::Sender<Task>> = OnceLock::new();
+    let queue = QUEUE.get_or_init(|| {
+        let (tx, rx) = mpsc::channel::<Task>();
+        std::thread::spawn(move || rx.into_iter().for_each(|task| task()));
+        tx
+    });
     let handle = app.clone();
-    tauri::async_runtime::spawn(async move {
+    let _ = queue.send(Box::new(move || {
         let app = handle.clone();
         let _ = handle.run_on_main_thread(move || f(&app));
-    });
+    }));
 }
 
 /// Cria janela fora da main thread: o Tauri passa a criação para ela e espera, sem a criação acontecer
