@@ -232,6 +232,9 @@ Ajuda e sugestões são muito bem-vindas:
 
 ## Para desenvolvedores
 
+O exemplo Rust [Estimativa de metas de sessão](docs/session-estimate.md) calcula o tempo até uma meta de XP ou ouro com valores informados manualmente.
+
+
 ```
 npm install
 npm run tauri dev
