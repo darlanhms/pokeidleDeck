@@ -877,18 +877,35 @@ pub fn set_points(app: &AppHandle, id: Uuid, on: bool) {
                         });
                     }
                 });
-            if let Ok(webview) = window.add_child(builder, LogicalPosition::new(0.0, TAB_BAR), LogicalSize::new(CHAT_COLUMN, 400.0)) {
-                webkit::attach(&webview, page);
-                webkit::set_page_muted(&webview, true);
-                chats.push(Chat { label, site });
+            match window.add_child(builder, LogicalPosition::new(0.0, TAB_BAR), LogicalSize::new(CHAT_COLUMN, 400.0)) {
+                Ok(webview) => {
+                    webkit::attach(&webview, page);
+                    webkit::set_page_muted(&webview, true);
+                    chats.push(Chat { label, site });
+                }
+                Err(err) => eprintln!("[lives] não criou a página dos pontos {label}: {err}"),
             }
+        }
+        // Criar a página processa mensagens no meio: trocar de aba, esconder ou fechar a janela nessa hora já
+        // desligou o modo, e as páginas novas sobrariam.
+        let keep = {
+            let lives = app.state::<Lives>();
+            let mut windows = lives.windows.lock().unwrap();
+            windows.get_mut(&id).is_some_and(|state| {
+                state.points &= !chats.is_empty();
+                if state.points {
+                    state.chats = chats.clone();
+                }
+                state.points
+            })
+        };
+        if !keep {
+            close_chats(app, &chats);
+            return layout(app, id);
         }
         let height = app.state::<Deck>().read(|c| c.lives.points_height);
         let columns = chats.len().max(2) as f64;
         let _ = window.set_size(LogicalSize::new(columns * CHAT_COLUMN, height));
-    }
-    if let Some(state) = app.state::<Lives>().windows.lock().unwrap().get_mut(&id) {
-        state.chats = chats;
     }
     layout(app, id);
 }

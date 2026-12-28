@@ -154,12 +154,12 @@ pub fn sync_app_menu(app: &AppHandle) {
     }
 }
 
-/// O menu abre depois que o comando que o pediu volta: no Windows o menu modal dentro do comando
-/// prenderia o WebView2.
+/// O menu não passa por `deck::later`: ele é modal, e dentro de uma tarefa do event loop seguraria todas as
+/// outras até fechar.
 fn popup_at(app: &AppHandle, window: &Window, menu: &Menu<Wry>, x: f64, y: f64) -> Result<(), String> {
     let inset = app.state::<Deck>().inset();
     let (window, menu) = (window.clone(), menu.clone());
-    deck::later(app, move |_| {
+    let _ = app.run_on_main_thread(move || {
         if let Err(err) = window.popup_menu_at(&menu, LogicalPosition::new(x, y + inset)) {
             eprintln!("[deck] menu: {err}");
         }
@@ -270,7 +270,7 @@ pub fn account_menu(app: AppHandle, window: Window, id: Uuid) -> Result<(), Stri
         )
     };
     let menu = build().map_err(|e| e.to_string())?;
-    deck::later(&app, move |_| {
+    let _ = app.run_on_main_thread(move || {
         if let Err(err) = window.popup_menu(&menu) {
             eprintln!("[deck] menu da conta: {err}");
         }
